@@ -6,7 +6,7 @@ import sys
 from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
 from PyObjCTools import AppHelper
 
-from .window_controller import NotesWindowController
+from .controllers import MainWindowController
 
 
 class TeleporterApp:
@@ -16,7 +16,7 @@ class TeleporterApp:
         self.app = NSApplication.sharedApplication()
         self.app.setActivationPolicy_(NSApplicationActivationPolicyAccessory)
         
-        self.controller = NotesWindowController.alloc().init()
+        self.controller = MainWindowController.alloc().init()
     
     def run(self):
         """Start the application event loop"""
