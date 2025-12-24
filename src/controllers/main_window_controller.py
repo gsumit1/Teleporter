@@ -299,6 +299,10 @@ class MainWindowController(NSObject):
             self.window.setSharingType_(NSWindowSharingReadOnly)
             self.protection_item.setTitle_("🔓 Protection: OFF")
         
+        # Also update Browse Content window if it's open
+        if hasattr(self, 'content_list_controller') and self.content_list_controller.window is not None:
+            self.content_list_controller.update_protection_state()
+        
         self.update_status_icon()
         self.update_window_border()
     
