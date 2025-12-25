@@ -17,9 +17,7 @@ import objc
 
 from ..constants import *
 from ..views import ResizeHandleView
-from .input_window_controller import InputWindowController
 from .content_list_controller import ContentListController
-from .teleprompter_controller import TeleprompterController
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +45,8 @@ class MainWindowController(NSObject):
         from ..content_manager import ContentManager
         self.content_manager = ContentManager()
         
-        # Create input window controller
-        self.input_controller = InputWindowController.alloc().initWithMainController_(self)
-        
         # Create content list controller
         self.content_list_controller = ContentListController.alloc().initWithMainController_(self)
-        
-        # Create teleprompter controller
-        self.teleprompter_controller = TeleprompterController.alloc().initWithMainController_(self)
         
         # Create window
         self.create_window()
@@ -221,23 +213,11 @@ class MainWindowController(NSObject):
         )
         reset_size_item.setTarget_(self)
         
-        # Add content menu item
-        add_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "➕ Add Content...", "showInputWindow:", ""
-        )
-        add_content_item.setTarget_(self.input_controller)
-        
         # Browse content menu item
         browse_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "📋 Browse Content...", "showContentList:", ""
         )
         browse_content_item.setTarget_(self.content_list_controller)
-        
-        # Teleprompter menu item
-        teleprompter_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "📺 Teleprompter Mode...", "showTeleprompter:", ""
-        )
-        teleprompter_item.setTarget_(self.teleprompter_controller)
         
         quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "Quit Teleporter", "terminate:", ""
@@ -246,9 +226,7 @@ class MainWindowController(NSObject):
         menu.addItem_(show_item)
         menu.addItem_(hide_item)
         menu.addItem_(NSMenuItem.separatorItem())
-        menu.addItem_(add_content_item)
         menu.addItem_(browse_content_item)
-        menu.addItem_(teleprompter_item)
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(self.protection_item)
         menu.addItem_(NSMenuItem.separatorItem())

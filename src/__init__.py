@@ -7,13 +7,12 @@ __version__ = "2.0.0"
 __author__ = "Teleporter Team"
 
 from .app import TeleporterApp
-from .controllers import MainWindowController, InputWindowController, ContentListController
+from .controllers import MainWindowController, ContentListController
 from .content_manager import ContentManager
 
 __all__ = [
     'TeleporterApp',
     'MainWindowController',
-    'InputWindowController',
     'ContentListController',
     'ContentManager'
 ]

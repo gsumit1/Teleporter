@@ -147,7 +147,7 @@ class ContentListController(NSObject):
             self.speed_slider.setDoubleValue_(1.0)
             self.speed_slider.setTarget_(self)
             self.speed_slider.setAction_("speedChanged:")
-            self.speed_slider.setAutoresizingMask_(NSViewWidthSizable | NSViewMaxYMargin)
+            self.speed_slider.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Font size controls
             font_label = NSTextField.alloc().initWithFrame_(NSMakeRect(285, 25, 35, 20))
@@ -407,8 +407,155 @@ class ContentListController(NSObject):
     def addContent_(self, sender):
         """Open the Add Content window"""
         logger.info("Opening Add Content window from Browse Content")
-        if hasattr(self.main_controller, 'input_controller'):
-            self.main_controller.input_controller.showInputWindow_(sender)
+        try:
+            from datetime import datetime
+            
+            # Create input window if it doesn't exist
+            if not hasattr(self, 'input_window') or self.input_window is None:
+                from AppKit import NSMiniaturizableWindowMask, NSTitledWindowMask, NSClosableWindowMask, NSFloatingWindowLevel, NSBezelStyleRounded
+                
+                frame = NSMakeRect(200, 400, 520, 420)
+                style_mask = NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
+                
+                self.input_window = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+                    frame,
+                    style_mask,
+                    NSBackingStoreBuffered,
+                    False
+                )
+                
+                self.input_window.setTitle_("Add New Content")
+                self.input_window.setLevel_(NSFloatingWindowLevel)
+                
+                content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 520, 420))
+                
+                # ID label and field
+                id_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 370, 60, 20))
+                id_label.setStringValue_("ID")
+                id_label.setBezeled_(False)
+                id_label.setDrawsBackground_(False)
+                id_label.setEditable_(False)
+                
+                self.id_field = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 345, 460, 22))
+                self.id_field.setEditable_(False)
+                self.id_field.setBezeled_(False)
+                self.id_field.setDrawsBackground_(False)
+                self.id_field.setTextColor_(NSColor.grayColor())
+                
+                # Timestamp label and field
+                timestamp_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 315, 100, 20))
+                timestamp_label.setStringValue_("Timestamp")
+                timestamp_label.setBezeled_(False)
+                timestamp_label.setDrawsBackground_(False)
+                timestamp_label.setEditable_(False)
+                
+                self.timestamp_field = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 290, 460, 22))
+                self.timestamp_field.setEditable_(False)
+                self.timestamp_field.setBezeled_(False)
+                self.timestamp_field.setDrawsBackground_(False)
+                self.timestamp_field.setTextColor_(NSColor.grayColor())
+                
+                # Title label and field
+                title_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 250, 60, 20))
+                title_label.setStringValue_("Title")
+                title_label.setBezeled_(False)
+                title_label.setDrawsBackground_(False)
+                title_label.setEditable_(False)
+                
+                self.title_input_field = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 215, 460, 28))
+                self.title_input_field.setPlaceholderString_("Enter a descriptive title...")
+                self.title_input_field.setFont_(NSFont.systemFontOfSize_(14))
+                
+                # Content label
+                content_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 175, 100, 20))
+                content_label.setStringValue_("Content")
+                content_label.setBezeled_(False)
+                content_label.setDrawsBackground_(False)
+                content_label.setEditable_(False)
+                
+                # Content input field
+                scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(30, 70, 460, 100))
+                self.content_input_field = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 460, 100))
+                self.content_input_field.setFont_(NSFont.systemFontOfSize_(14))
+                scroll_view.setDocumentView_(self.content_input_field)
+                scroll_view.setHasVerticalScroller_(True)
+                scroll_view.setBorderType_(NSTextFieldSquareBezel)
+                
+                # Cancel button
+                cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(30, 20, 100, 32))
+                cancel_button.setTitle_("Cancel")
+                cancel_button.setBezelStyle_(NSBezelStyleRounded)
+                cancel_button.setTarget_(self)
+                cancel_button.setAction_("cancelInput:")
+                
+                # Save button
+                save_button = NSButton.alloc().initWithFrame_(NSMakeRect(390, 20, 100, 32))
+                save_button.setTitle_("Save")
+                save_button.setBezelStyle_(NSBezelStyleRounded)
+                save_button.setTarget_(self)
+                save_button.setAction_("saveInput:")
+                save_button.setKeyEquivalent_("\\r")
+                
+                # Add all to content view
+                content_view.addSubview_(id_label)
+                content_view.addSubview_(self.id_field)
+                content_view.addSubview_(timestamp_label)
+                content_view.addSubview_(self.timestamp_field)
+                content_view.addSubview_(title_label)
+                content_view.addSubview_(self.title_input_field)
+                content_view.addSubview_(content_label)
+                content_view.addSubview_(scroll_view)
+                content_view.addSubview_(cancel_button)
+                content_view.addSubview_(save_button)
+                
+                self.input_window.setContentView_(content_view)
+            
+            # Update auto-generated fields
+            next_id = len(self.table_data) + 1
+            self.id_field.setStringValue_(str(next_id))
+            self.timestamp_field.setStringValue_(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+            
+            # Clear input fields
+            self.title_input_field.setStringValue_("")
+            self.content_input_field.setString_("")
+            
+            self.input_window.makeKeyAndOrderFront_(None)
+            self.input_window.makeFirstResponder_(self.title_input_field)
+            
+        except Exception as e:
+            logger.error("Error opening Add Content window: %s" % str(e))
+            import traceback
+            traceback.print_exc()
+    
+    def cancelInput_(self, sender):
+        """Cancel input and close window"""
+        if self.input_window:
+            self.input_window.close()
+    
+    def saveInput_(self, sender):
+        """Save the new content"""
+        try:
+            title = self.title_input_field.stringValue()
+            content = self.content_input_field.string()
+            
+            if not title or not content:
+                logger.warning("Title and content are required")
+                return
+            
+            # Save to Excel
+            self.main_controller.content_manager.add_content(title, content)
+            logger.info(f"Added new content: {title}")
+            
+            # Refresh the list
+            self.refresh_list()
+            
+            # Close the input window
+            self.input_window.close()
+            
+        except Exception as e:
+            logger.error("Error saving content: %s" % str(e))
+            import traceback
+            traceback.print_exc()
     
     def refreshList_(self, sender):
         """Refresh button handler"""
