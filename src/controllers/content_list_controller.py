@@ -6,12 +6,14 @@ Manages the window for browsing and selecting saved content
 import logging
 from AppKit import (
     NSWindow, NSView, NSTextField, NSTextView, NSScrollView, NSButton,
-    NSMakeRect, NSFont, NSTitledWindowMask, NSClosableWindowMask,
+    NSMakeRect, NSMakeSize, NSFont, NSTitledWindowMask, NSClosableWindowMask,
     NSResizableWindowMask, NSMiniaturizableWindowMask, NSBackingStoreBuffered,
     NSFloatingWindowLevel, NSNormalWindowLevel, NSTextFieldSquareBezel, NSBezelStyleRounded,
     NSColor, NSSegmentedControl, NSSegmentStyleTexturedRounded,
     NSWindowSharingNone, NSWindowSharingReadOnly,
-    NSViewWidthSizable, NSViewHeightSizable, NSViewMinYMargin, NSViewMaxXMargin
+    NSViewWidthSizable, NSViewHeightSizable, NSViewMinYMargin, NSViewMaxYMargin,
+    NSViewMinXMargin, NSViewMaxXMargin,
+    NSSlider, NSTimer
 )
 from Foundation import NSObject
 import objc
@@ -36,6 +38,11 @@ class ContentListController(NSObject):
         self.table_data = []
         self.current_page = 0
         self.tabs_per_page = 5
+        self.is_playing = False
+        self.scroll_speed = 1.0
+        self.timer = None
+        self.current_font_size = 15
+        self.window_alpha = 1.0  # Default fully opaque
         return self
     
     def showContentList_(self, sender):
@@ -95,33 +102,115 @@ class ContentListController(NSObject):
             self.content_scroll.setBorderType_(NSTextFieldSquareBezel)
             self.content_scroll.setAutoresizingMask_(NSViewWidthSizable | NSViewHeightSizable)
             
-            self.content_text = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 710, 440))
-            self.content_text.setFont_(NSFont.systemFontOfSize_(15))
+            self.content_text = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 710, 390))
+            self.content_text.setFont_(NSFont.systemFontOfSize_(self.current_font_size))
             self.content_text.setEditable_(False)
             self.content_text.setSelectable_(True)
+            self.content_text.setAutoresizingMask_(NSViewWidthSizable)
+            # Enable text wrapping
+            self.content_text.setHorizontallyResizable_(False)
+            self.content_text.setVerticallyResizable_(True)
+            self.content_text.textContainer().setWidthTracksTextView_(True)
+            self.content_text.textContainer().setContainerSize_(NSMakeSize(710, 10000000))
             self.content_scroll.setDocumentView_(self.content_text)
+            
+            logger.info("Creating teleprompter controls...")
+            # All controls in single row at y=15
+            # Play/Pause button
+            self.play_button = NSButton.alloc().initWithFrame_(NSMakeRect(20, 15, 60, 32))
+            self.play_button.setTitle_("▶")
+            self.play_button.setBezelStyle_(NSBezelStyleRounded)
+            self.play_button.setTarget_(self)
+            self.play_button.setAction_("togglePlay:")
+            self.play_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            # Reset button
+            reset_button = NSButton.alloc().initWithFrame_(NSMakeRect(85, 15, 60, 32))
+            reset_button.setTitle_("⏹")
+            reset_button.setBezelStyle_(NSBezelStyleRounded)
+            reset_button.setTarget_(self)
+            reset_button.setAction_("resetPosition:")
+            reset_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            # Speed label
+            speed_label = NSTextField.alloc().initWithFrame_(NSMakeRect(155, 25, 40, 20))
+            speed_label.setStringValue_("Spd:")
+            speed_label.setBezeled_(False)
+            speed_label.setDrawsBackground_(False)
+            speed_label.setEditable_(False)
+            speed_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            # Speed slider
+            self.speed_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(195, 20, 80, 25))
+            self.speed_slider.setMinValue_(0.1)
+            self.speed_slider.setMaxValue_(5.0)
+            self.speed_slider.setDoubleValue_(1.0)
+            self.speed_slider.setTarget_(self)
+            self.speed_slider.setAction_("speedChanged:")
+            self.speed_slider.setAutoresizingMask_(NSViewWidthSizable | NSViewMaxYMargin)
+            
+            # Font size controls
+            font_label = NSTextField.alloc().initWithFrame_(NSMakeRect(285, 25, 35, 20))
+            font_label.setStringValue_("Font:")
+            font_label.setBezeled_(False)
+            font_label.setDrawsBackground_(False)
+            font_label.setEditable_(False)
+            font_label.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
+            font_smaller = NSButton.alloc().initWithFrame_(NSMakeRect(320, 15, 35, 32))
+            font_smaller.setTitle_("A-")
+            font_smaller.setBezelStyle_(NSBezelStyleRounded)
+            font_smaller.setTarget_(self)
+            font_smaller.setAction_("decreaseFontSize:")
+            font_smaller.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
+            font_larger = NSButton.alloc().initWithFrame_(NSMakeRect(360, 15, 35, 32))
+            font_larger.setTitle_("A+")
+            font_larger.setBezelStyle_(NSBezelStyleRounded)
+            font_larger.setTarget_(self)
+            font_larger.setAction_("increaseFontSize:")
+            font_larger.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
+            # Transparency controls
+            transparency_label = NSTextField.alloc().initWithFrame_(NSMakeRect(405, 25, 50, 20))
+            transparency_label.setStringValue_("Alpha:")
+            transparency_label.setBezeled_(False)
+            transparency_label.setDrawsBackground_(False)
+            transparency_label.setEditable_(False)
+            transparency_label.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
+            self.transparency_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(455, 20, 70, 25))
+            self.transparency_slider.setMinValue_(0.3)  # Min 30% opacity
+            self.transparency_slider.setMaxValue_(1.0)  # Max 100% opacity
+            self.transparency_slider.setDoubleValue_(1.0)
+            self.transparency_slider.setTarget_(self)
+            self.transparency_slider.setAction_("transparencyChanged:")
+            self.transparency_slider.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             logger.info("Creating buttons...")
             # Add Content button
-            add_button = NSButton.alloc().initWithFrame_(NSMakeRect(20, 15, 120, 32))
-            add_button.setTitle_("Add Content")
+            add_button = NSButton.alloc().initWithFrame_(NSMakeRect(535, 15, 70, 32))
+            add_button.setTitle_("+ Add")
             add_button.setBezelStyle_(NSBezelStyleRounded)
             add_button.setTarget_(self)
             add_button.setAction_("addContent:")
+            add_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             # Refresh button
-            refresh_button = NSButton.alloc().initWithFrame_(NSMakeRect(540, 15, 90, 32))
-            refresh_button.setTitle_("Refresh")
+            refresh_button = NSButton.alloc().initWithFrame_(NSMakeRect(610, 15, 60, 32))
+            refresh_button.setTitle_("↻")
             refresh_button.setBezelStyle_(NSBezelStyleRounded)
             refresh_button.setTarget_(self)
             refresh_button.setAction_("refreshList:")
+            refresh_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             # Open Excel button
-            excel_button = NSButton.alloc().initWithFrame_(NSMakeRect(640, 15, 90, 32))
-            excel_button.setTitle_("Open Excel")
+            excel_button = NSButton.alloc().initWithFrame_(NSMakeRect(675, 15, 55, 32))
+            excel_button.setTitle_("Excel")
             excel_button.setBezelStyle_(NSBezelStyleRounded)
             excel_button.setTarget_(self)
             excel_button.setAction_("openExcel:")
+            excel_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             logger.info("Adding all subviews to content view...")
             # Add all to content view
@@ -129,12 +218,32 @@ class ContentListController(NSObject):
             self.content_view.addSubview_(self.tab_bar)
             self.content_view.addSubview_(self.next_button)
             self.content_view.addSubview_(self.content_scroll)
+            # Teleprompter controls
+            self.content_view.addSubview_(self.play_button)
+            self.content_view.addSubview_(reset_button)
+            self.content_view.addSubview_(speed_label)
+            self.content_view.addSubview_(self.speed_slider)
+            self.content_view.addSubview_(font_label)
+            self.content_view.addSubview_(font_smaller)
+            self.content_view.addSubview_(font_larger)
+            self.content_view.addSubview_(transparency_label)
+            self.content_view.addSubview_(self.transparency_slider)
+            # Action buttons
             self.content_view.addSubview_(add_button)
             self.content_view.addSubview_(refresh_button)
             self.content_view.addSubview_(excel_button)
             
             logger.info("Setting window content view...")
             self.window.setContentView_(self.content_view)
+            
+            # Add observer for window resize
+            from Foundation import NSNotificationCenter
+            NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
+                self,
+                "windowDidResize:",
+                "NSWindowDidResizeNotification",
+                self.window
+            )
             
             # Apply screen capture protection and colors based on main controller's state
             logger.info("Applying protection state...")
@@ -211,6 +320,63 @@ class ContentListController(NSObject):
         
         logger.info("Showing page %d with %d tabs" % (self.current_page + 1, len(page_items)))
     
+    def calculate_tabs_per_page(self):
+        """Calculate how many tabs fit based on current window width"""
+        if not self.window:
+            return 5
+        
+        # Get current window width
+        window_width = self.window.frame().size.width
+        
+        # Available width for tabs (window width - prev button - next button - margins)
+        # prev_button: 80px, next_button: 80px, margins: 20px on each side = 200px total
+        available_width = window_width - 200
+        
+        # Each tab is approximately 100px wide
+        tab_width = 100
+        
+        # Calculate how many tabs fit (minimum 3, maximum 10)
+        tabs_that_fit = max(3, min(10, int(available_width / tab_width)))
+        
+        return tabs_that_fit
+    
+    def windowDidResize_(self, notification):
+        """Handle window resize to adjust number of visible titles"""
+        try:
+            # Get current window width
+            window_width = self.window.frame().size.width
+            
+            # Reposition Next button to stay at right edge with proper margin
+            next_button_x = window_width - 100  # 80px button + 20px margin
+            current_frame = self.next_button.frame()
+            self.next_button.setFrame_(NSMakeRect(next_button_x, current_frame.origin.y, 
+                                                   current_frame.size.width, current_frame.size.height))
+            
+            # Adjust tab bar width to fit between prev and next buttons
+            tab_bar_width = window_width - 220  # 20 + 80 (prev) + 20 (gap) + 20 (gap) + 80 (next) = 220
+            tab_frame = self.tab_bar.frame()
+            self.tab_bar.setFrame_(NSMakeRect(110, tab_frame.origin.y, 
+                                               tab_bar_width, tab_frame.size.height))
+            
+            new_tabs_per_page = self.calculate_tabs_per_page()
+            
+            if new_tabs_per_page != self.tabs_per_page:
+                # Recalculate current page to maintain roughly the same content
+                if len(self.table_data) > 0:
+                    # Get the currently selected index in the overall list
+                    current_global_index = self.current_page * self.tabs_per_page
+                    
+                    # Update tabs per page
+                    self.tabs_per_page = new_tabs_per_page
+                    
+                    # Recalculate page number to show same content
+                    self.current_page = current_global_index // self.tabs_per_page
+                    
+                    # Update the display
+                    self.update_tabs()
+        except Exception as e:
+            logger.error("Error handling window resize: %s" % str(e))
+    
     def previousPage_(self, sender):
         """Go to previous page of tabs"""
         if self.current_page > 0:
@@ -258,6 +424,10 @@ class ContentListController(NSObject):
     
     def closeWindow_(self, sender):
         """Close the content list window"""
+        # Stop scrolling if active
+        if self.is_playing:
+            self.pause()
+        
         if self.window is not None:
             self.window.orderOut_(None)
             self.window = None  # Force recreation on next open
@@ -295,3 +465,94 @@ class ContentListController(NSObject):
                 NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_TEXT_BG)
             )
             logger.info("✓ Browse Content unprotected (visible, gray)")
+    
+    def togglePlay_(self, sender):
+        """Toggle play/pause for teleprompter mode"""
+        if self.is_playing:
+            self.pause()
+        else:
+            self.play()
+    
+    def play(self):
+        """Start auto-scrolling"""
+        self.is_playing = True
+        self.play_button.setTitle_("⏸ Pause")
+        
+        # Create timer that fires every 0.03 seconds (approximately 30 FPS)
+        self.timer = NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+            0.03, self, "scrollStep:", None, True
+        )
+        logger.info("Teleprompter playing")
+    
+    def pause(self):
+        """Pause auto-scrolling"""
+        self.is_playing = False
+        self.play_button.setTitle_("▶ Play")
+        
+        if self.timer:
+            self.timer.invalidate()
+            self.timer = None
+        logger.info("Teleprompter paused")
+    
+    def scrollStep_(self, timer):
+        """Execute one scroll step"""
+        # Get current scroll position
+        clip_view = self.content_scroll.contentView()
+        bounds = clip_view.bounds()
+        
+        # Calculate new position
+        new_y = bounds.origin.y + self.scroll_speed
+        
+        # Get document height
+        doc_view = self.content_scroll.documentView()
+        doc_height = doc_view.frame().size.height
+        visible_height = self.content_scroll.frame().size.height
+        
+        # Check if we've reached the end
+        if new_y + visible_height >= doc_height:
+            # Auto-pause at end
+            self.pause()
+            return
+        
+        # Scroll to new position
+        new_point = bounds.origin
+        new_point.y = new_y
+        clip_view.scrollToPoint_(new_point)
+        self.content_scroll.reflectScrolledClipView_(clip_view)
+    
+    def resetPosition_(self, sender):
+        """Reset scroll to top"""
+        clip_view = self.content_scroll.contentView()
+        bounds = clip_view.bounds()
+        bounds.origin.y = 0
+        clip_view.scrollToPoint_(bounds.origin)
+        self.content_scroll.reflectScrolledClipView_(clip_view)
+        
+        # Pause if playing
+        if self.is_playing:
+            self.pause()
+        
+        logger.info("Scroll position reset to top")
+    
+    def speedChanged_(self, sender):
+        """Update scroll speed from slider"""
+        self.scroll_speed = sender.doubleValue()
+        logger.info("Speed changed to: %.2f" % self.scroll_speed)
+    
+    def increaseFontSize_(self, sender):
+        """Increase text font size"""
+        self.current_font_size = min(self.current_font_size + 4, 72)  # Max 72pt
+        self.content_text.setFont_(NSFont.systemFontOfSize_(self.current_font_size))
+        logger.info("Font size increased to: %d" % self.current_font_size)
+    
+    def decreaseFontSize_(self, sender):
+        """Decrease text font size"""
+        self.current_font_size = max(self.current_font_size - 4, 12)  # Min 12pt
+        self.content_text.setFont_(NSFont.systemFontOfSize_(self.current_font_size))
+        logger.info("Font size decreased to: %d" % self.current_font_size)
+    
+    def transparencyChanged_(self, sender):
+        """Update window transparency from slider"""
+        self.window_alpha = sender.doubleValue()
+        self.window.setAlphaValue_(self.window_alpha)
+        logger.info("Window transparency changed to: %.2f" % self.window_alpha)

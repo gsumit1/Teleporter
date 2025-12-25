@@ -26,10 +26,10 @@ TEXT_FONT_NAME = "Monaco"
 TEXT_FONT_SIZE = 11
 SIZE_LABEL_FONT_SIZE = 9
 
-# Colors - Protected mode (Green)
-PROTECTED_HEADER_COLOR = (0.0, 0.3, 0.1, 0.95)
-PROTECTED_WINDOW_BG = (0.15, 0.45, 0.2, 0.96)
-PROTECTED_TEXT_BG = (0.2, 0.5, 0.25, 0.98)
+# Colors - Protected mode (Light Sky Blue)
+PROTECTED_HEADER_COLOR = (0.3, 0.6, 0.8, 0.95)
+PROTECTED_WINDOW_BG = (0.5, 0.75, 0.9, 0.96)
+PROTECTED_TEXT_BG = (0.55, 0.8, 0.95, 0.98)
 
 # Colors - Normal mode (Gray)
 NORMAL_HEADER_COLOR = (0.25, 0.25, 0.25, 0.95)

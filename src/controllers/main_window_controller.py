@@ -19,6 +19,7 @@ from ..constants import *
 from ..views import ResizeHandleView
 from .input_window_controller import InputWindowController
 from .content_list_controller import ContentListController
+from .teleprompter_controller import TeleprompterController
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,9 @@ class MainWindowController(NSObject):
         
         # Create content list controller
         self.content_list_controller = ContentListController.alloc().initWithMainController_(self)
+        
+        # Create teleprompter controller
+        self.teleprompter_controller = TeleprompterController.alloc().initWithMainController_(self)
         
         # Create window
         self.create_window()
@@ -229,6 +233,12 @@ class MainWindowController(NSObject):
         )
         browse_content_item.setTarget_(self.content_list_controller)
         
+        # Teleprompter menu item
+        teleprompter_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            "📺 Teleprompter Mode...", "showTeleprompter:", ""
+        )
+        teleprompter_item.setTarget_(self.teleprompter_controller)
+        
         quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "Quit Teleporter", "terminate:", ""
         )
@@ -238,6 +248,7 @@ class MainWindowController(NSObject):
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(add_content_item)
         menu.addItem_(browse_content_item)
+        menu.addItem_(teleprompter_item)
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(self.protection_item)
         menu.addItem_(NSMenuItem.separatorItem())
