@@ -18,6 +18,7 @@ import objc
 from ..constants import *
 from ..views import ResizeHandleView
 from .content_list_controller import ContentListController
+from .settings_controller import SettingsController
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,9 @@ class MainWindowController(NSObject):
         
         self.is_visible = False
         self.is_protected = True  # Screen capture protection enabled by default
+        
+        # Cache color objects to prevent memory issues
+        self.cached_colors = {}
         
         # Current window size
         self.current_width = WINDOW_WIDTH
@@ -48,8 +52,14 @@ class MainWindowController(NSObject):
         # Create content list controller
         self.content_list_controller = ContentListController.alloc().initWithMainController_(self)
         
+        # Create settings controller
+        self.settings_controller = SettingsController.alloc().initWithMainController_(self)
+        
         # Create window
         self.create_window()
+        
+        # Apply saved settings
+        self.apply_settings()
         
         # Create menu bar item
         self.create_menubar()
@@ -219,6 +229,12 @@ class MainWindowController(NSObject):
         )
         browse_content_item.setTarget_(self.content_list_controller)
         
+        # Settings menu item
+        settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            "⚙️ Settings...", "showSettings:", ","
+        )
+        settings_item.setTarget_(self.settings_controller)
+        
         quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "Quit Teleporter", "terminate:", ""
         )
@@ -227,6 +243,7 @@ class MainWindowController(NSObject):
         menu.addItem_(hide_item)
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(browse_content_item)
+        menu.addItem_(settings_item)
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(self.protection_item)
         menu.addItem_(NSMenuItem.separatorItem())
@@ -372,30 +389,97 @@ class MainWindowController(NSObject):
         else:
             self.status_item.setTitle_(ICON_NORMAL)
     
+    def _get_cached_color(self, key, r, g, b, a):
+        """Get or create a cached NSColor object"""
+        color_key = f"{key}_{r}_{g}_{b}_{a}"
+        if color_key not in self.cached_colors:
+            self.cached_colors[color_key] = NSColor.colorWithCalibratedRed_green_blue_alpha_(r, g, b, a)
+        return self.cached_colors[color_key]
+    
     def update_window_border(self):
         """Update window colors based on protection status"""
+        defaults = NSUserDefaults.standardUserDefaults()
+        
         if self.is_protected:
-            # Green-tinted when protected
-            self.header_view.layer().setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*PROTECTED_HEADER_COLOR).CGColor()
-            )
-            self.window.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*PROTECTED_WINDOW_BG)
-            )
-            self.text_view.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*PROTECTED_TEXT_BG)
-            )
+            # Get protected colors from settings or use defaults
+            header_r = defaults.floatForKey_("ProtectedHeaderColor_R")
+            if header_r == 0.0 and defaults.objectForKey_("ProtectedHeaderColor_R") is None:
+                header_r = PROTECTED_HEADER_COLOR[0]
+            header_g = defaults.floatForKey_("ProtectedHeaderColor_G")
+            if header_g == 0.0 and defaults.objectForKey_("ProtectedHeaderColor_G") is None:
+                header_g = PROTECTED_HEADER_COLOR[1]
+            header_b = defaults.floatForKey_("ProtectedHeaderColor_B")
+            if header_b == 0.0 and defaults.objectForKey_("ProtectedHeaderColor_B") is None:
+                header_b = PROTECTED_HEADER_COLOR[2]
+            
+            window_r = defaults.floatForKey_("ProtectedWindowBG_R")
+            if window_r == 0.0 and defaults.objectForKey_("ProtectedWindowBG_R") is None:
+                window_r = PROTECTED_WINDOW_BG[0]
+            window_g = defaults.floatForKey_("ProtectedWindowBG_G")
+            if window_g == 0.0 and defaults.objectForKey_("ProtectedWindowBG_G") is None:
+                window_g = PROTECTED_WINDOW_BG[1]
+            window_b = defaults.floatForKey_("ProtectedWindowBG_B")
+            if window_b == 0.0 and defaults.objectForKey_("ProtectedWindowBG_B") is None:
+                window_b = PROTECTED_WINDOW_BG[2]
+            
+            text_r = defaults.floatForKey_("ProtectedTextBG_R")
+            if text_r == 0.0 and defaults.objectForKey_("ProtectedTextBG_R") is None:
+                text_r = PROTECTED_TEXT_BG[0]
+            text_g = defaults.floatForKey_("ProtectedTextBG_G")
+            if text_g == 0.0 and defaults.objectForKey_("ProtectedTextBG_G") is None:
+                text_g = PROTECTED_TEXT_BG[1]
+            text_b = defaults.floatForKey_("ProtectedTextBG_B")
+            if text_b == 0.0 and defaults.objectForKey_("ProtectedTextBG_B") is None:
+                text_b = PROTECTED_TEXT_BG[2]
+            
+            header_color = self._get_cached_color('p_header', header_r, header_g, header_b, PROTECTED_HEADER_COLOR[3])
+            window_color = self._get_cached_color('p_window', window_r, window_g, window_b, PROTECTED_WINDOW_BG[3])
+            text_color = self._get_cached_color('p_text', text_r, text_g, text_b, PROTECTED_TEXT_BG[3])
+            
+            # Use setBackgroundColor instead of CGColor to avoid memory issues
+            self.header_view.setBackgroundColor_(header_color)
+            self.window.setBackgroundColor_(window_color)
+            self.text_view.setBackgroundColor_(text_color)
         else:
-            # Gray when not protected
-            self.header_view.layer().setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_HEADER_COLOR).CGColor()
-            )
-            self.window.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_WINDOW_BG)
-            )
-            self.text_view.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_TEXT_BG)
-            )
+            # Get normal colors from settings or use defaults
+            header_r = defaults.floatForKey_("NormalHeaderColor_R")
+            if header_r == 0.0 and defaults.objectForKey_("NormalHeaderColor_R") is None:
+                header_r = NORMAL_HEADER_COLOR[0]
+            header_g = defaults.floatForKey_("NormalHeaderColor_G")
+            if header_g == 0.0 and defaults.objectForKey_("NormalHeaderColor_G") is None:
+                header_g = NORMAL_HEADER_COLOR[1]
+            header_b = defaults.floatForKey_("NormalHeaderColor_B")
+            if header_b == 0.0 and defaults.objectForKey_("NormalHeaderColor_B") is None:
+                header_b = NORMAL_HEADER_COLOR[2]
+            
+            window_r = defaults.floatForKey_("NormalWindowBG_R")
+            if window_r == 0.0 and defaults.objectForKey_("NormalWindowBG_R") is None:
+                window_r = NORMAL_WINDOW_BG[0]
+            window_g = defaults.floatForKey_("NormalWindowBG_G")
+            if window_g == 0.0 and defaults.objectForKey_("NormalWindowBG_G") is None:
+                window_g = NORMAL_WINDOW_BG[1]
+            window_b = defaults.floatForKey_("NormalWindowBG_B")
+            if window_b == 0.0 and defaults.objectForKey_("NormalWindowBG_B") is None:
+                window_b = NORMAL_WINDOW_BG[2]
+            
+            text_r = defaults.floatForKey_("NormalTextBG_R")
+            if text_r == 0.0 and defaults.objectForKey_("NormalTextBG_R") is None:
+                text_r = NORMAL_TEXT_BG[0]
+            text_g = defaults.floatForKey_("NormalTextBG_G")
+            if text_g == 0.0 and defaults.objectForKey_("NormalTextBG_G") is None:
+                text_g = NORMAL_TEXT_BG[1]
+            text_b = defaults.floatForKey_("NormalTextBG_B")
+            if text_b == 0.0 and defaults.objectForKey_("NormalTextBG_B") is None:
+                text_b = NORMAL_TEXT_BG[2]
+            
+            header_color = self._get_cached_color('n_header', header_r, header_g, header_b, NORMAL_HEADER_COLOR[3])
+            window_color = self._get_cached_color('n_window', window_r, window_g, window_b, NORMAL_WINDOW_BG[3])
+            text_color = self._get_cached_color('n_text', text_r, text_g, text_b, NORMAL_TEXT_BG[3])
+            
+            # Use setBackgroundColor instead of CGColor to avoid memory issues
+            self.header_view.setBackgroundColor_(header_color)
+            self.window.setBackgroundColor_(window_color)
+            self.text_view.setBackgroundColor_(text_color)
     
     def textDidChange_(self, notification):
         """Auto-save notes when text changes"""
@@ -403,6 +487,38 @@ class MainWindowController(NSObject):
         defaults = NSUserDefaults.standardUserDefaults()
         defaults.setObject_forKey_(text, NOTES_STORAGE_KEY)
         defaults.synchronize()
+    
+    def apply_settings(self):
+        """Apply settings from user defaults"""
+        try:
+            defaults = NSUserDefaults.standardUserDefaults()
+            
+            # Clear color caches to force fresh colors from new settings
+            self.cached_colors = {}
+            if hasattr(self, 'content_list_controller') and self.content_list_controller:
+                self.content_list_controller.cached_colors = {}
+            
+            # Get font size
+            font_size = defaults.integerForKey_("DefaultFontSize")
+            if font_size == 0:
+                font_size = TEXT_FONT_SIZE
+            
+            # Apply font size to text view
+            self.text_view.setFont_(NSFont.fontWithName_size_(TEXT_FONT_NAME, font_size))
+            
+            # Update colors
+            self.update_window_border()
+            
+            # Update content list controller if it exists
+            if hasattr(self, 'content_list_controller') and self.content_list_controller:
+                self.content_list_controller.update_protection_state()
+            
+            logger.info("Settings applied successfully")
+            
+        except Exception as e:
+            logger.error("Error applying settings: %s" % str(e))
+            import traceback
+            traceback.print_exc()
     
     def terminate_(self, sender):
         """Quit the application"""

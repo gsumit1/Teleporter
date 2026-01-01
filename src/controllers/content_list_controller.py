@@ -35,6 +35,8 @@ class ContentListController(NSObject):
         
         self.main_controller = main_controller
         self.window = None
+        # Cache color objects to prevent memory issues
+        self.cached_colors = {}
         self.table_data = []
         self.current_page = 0
         self.tabs_per_page = 5
@@ -43,6 +45,16 @@ class ContentListController(NSObject):
         self.timer = None
         self.current_font_size = 15
         self.window_alpha = 1.0  # Default fully opaque
+        # Timer functionality
+        self.timer_duration = 0  # Duration in seconds
+        self.timer_elapsed = 0  # Elapsed time in seconds
+        self.timer_start_time = None
+        # Focus bar functionality
+        self.focus_bar_enabled = False
+        self.focus_bar_height = 100  # Height of the clear reading area in pixels
+        self.focus_bar_opacity = 0.7  # Opacity of dimmed areas
+        self.top_overlay = None
+        self.bottom_overlay = None
         return self
     
     def showContentList_(self, sender):
@@ -97,7 +109,7 @@ class ContentListController(NSObject):
             
             # Create content display area
             logger.info("Creating content area...")
-            self.content_scroll = NSScrollView.alloc().initWithFrame_(NSMakeRect(20, 60, 710, 440))
+            self.content_scroll = NSScrollView.alloc().initWithFrame_(NSMakeRect(20, 90, 710, 410))
             self.content_scroll.setHasVerticalScroller_(True)
             self.content_scroll.setBorderType_(NSTextFieldSquareBezel)
             self.content_scroll.setAutoresizingMask_(NSViewWidthSizable | NSViewHeightSizable)
@@ -113,6 +125,73 @@ class ContentListController(NSObject):
             self.content_text.textContainer().setWidthTracksTextView_(True)
             self.content_text.textContainer().setContainerSize_(NSMakeSize(710, 10000000))
             self.content_scroll.setDocumentView_(self.content_text)
+            
+            # Create focus bar overlays (initially hidden)
+            logger.info("Creating focus bar overlays...")
+            scroll_frame = self.content_scroll.frame()
+            
+            # Top overlay (dims text above focus area)
+            self.top_overlay = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, scroll_frame.size.width, 0))
+            self.top_overlay.setWantsLayer_(True)
+            self.top_overlay.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.0, 0.0, 0.0, self.focus_bar_opacity).CGColor())
+            self.top_overlay.setHidden_(True)
+            self.content_scroll.addSubview_(self.top_overlay)
+            
+            # Bottom overlay (dims text below focus area)
+            self.bottom_overlay = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, scroll_frame.size.width, 0))
+            self.bottom_overlay.setWantsLayer_(True)
+            self.bottom_overlay.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.0, 0.0, 0.0, self.focus_bar_opacity).CGColor())
+            self.bottom_overlay.setHidden_(True)
+            self.content_scroll.addSubview_(self.bottom_overlay)
+            
+            logger.info("Creating timer controls...")
+            # Timer controls row at bottom
+            timer_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 60, 50, 20))
+            timer_label.setStringValue_("Timer:")
+            timer_label.setBezeled_(False)
+            timer_label.setDrawsBackground_(False)
+            timer_label.setEditable_(False)
+            timer_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            self.timer_input = NSTextField.alloc().initWithFrame_(NSMakeRect(70, 58, 40, 22))
+            self.timer_input.setPlaceholderString_("min")
+            self.timer_input.setAlignment_(1)  # Center align
+            self.timer_input.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            timer_set_button = NSButton.alloc().initWithFrame_(NSMakeRect(115, 56, 45, 28))
+            timer_set_button.setTitle_("Set")
+            timer_set_button.setBezelStyle_(NSBezelStyleRounded)
+            timer_set_button.setTarget_(self)
+            timer_set_button.setAction_("setTimer:")
+            timer_set_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            # Timer display label
+            self.timer_display = NSTextField.alloc().initWithFrame_(NSMakeRect(165, 60, 80, 20))
+            self.timer_display.setStringValue_("--:--")
+            self.timer_display.setBezeled_(False)
+            self.timer_display.setDrawsBackground_(False)
+            self.timer_display.setEditable_(False)
+            self.timer_display.setAlignment_(1)  # Center align
+            self.timer_display.setFont_(NSFont.boldSystemFontOfSize_(14))
+            self.timer_display.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            # Progress bar (using NSView with custom drawing)
+            self.progress_container = NSView.alloc().initWithFrame_(NSMakeRect(250, 60, 350, 20))
+            self.progress_container.setAutoresizingMask_(NSViewWidthSizable | NSViewMaxYMargin)
+            
+            # Progress bar background
+            self.progress_bg = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 350, 20))
+            self.progress_bg.setWantsLayer_(True)
+            self.progress_bg.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.2, 0.2, 1.0).CGColor())
+            self.progress_bg.layer().setCornerRadius_(4.0)
+            self.progress_container.addSubview_(self.progress_bg)
+            
+            # Progress bar fill
+            self.progress_fill = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 0, 20))
+            self.progress_fill.setWantsLayer_(True)
+            self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+            self.progress_fill.layer().setCornerRadius_(4.0)
+            self.progress_container.addSubview_(self.progress_fill)
             
             logger.info("Creating teleprompter controls...")
             # All controls in single row at y=15
@@ -187,6 +266,37 @@ class ContentListController(NSObject):
             self.transparency_slider.setAction_("transparencyChanged:")
             self.transparency_slider.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
+            # Focus Bar controls (aligned with timer progress at y=60)
+            focus_toggle_label = NSTextField.alloc().initWithFrame_(NSMakeRect(610, 65, 45, 20))
+            focus_toggle_label.setStringValue_("Focus:")
+            focus_toggle_label.setBezeled_(False)
+            focus_toggle_label.setDrawsBackground_(False)
+            focus_toggle_label.setEditable_(False)
+            focus_toggle_label.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
+            self.focus_toggle_button = NSButton.alloc().initWithFrame_(NSMakeRect(655, 60, 50, 24))
+            self.focus_toggle_button.setTitle_("OFF")
+            self.focus_toggle_button.setBezelStyle_(NSBezelStyleRounded)
+            self.focus_toggle_button.setTarget_(self)
+            self.focus_toggle_button.setAction_("toggleFocusBar:")
+            self.focus_toggle_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
+            # Focus bar width slider
+            focus_width_label = NSTextField.alloc().initWithFrame_(NSMakeRect(16, 95, 35, 20))
+            focus_width_label.setStringValue_("Size:")
+            focus_width_label.setBezeled_(False)
+            focus_width_label.setDrawsBackground_(False)
+            focus_width_label.setEditable_(False)
+            focus_width_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            
+            self.focus_width_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(51, 92, 224, 20))
+            self.focus_width_slider.setMinValue_(50)  # Min 50px focus height
+            self.focus_width_slider.setMaxValue_(300)  # Max 300px focus height
+            self.focus_width_slider.setDoubleValue_(100)
+            self.focus_width_slider.setTarget_(self)
+            self.focus_width_slider.setAction_("focusWidthChanged:")
+            self.focus_width_slider.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            
             logger.info("Creating buttons...")
             # Add Content button
             add_button = NSButton.alloc().initWithFrame_(NSMakeRect(535, 15, 70, 32))
@@ -218,6 +328,12 @@ class ContentListController(NSObject):
             self.content_view.addSubview_(self.tab_bar)
             self.content_view.addSubview_(self.next_button)
             self.content_view.addSubview_(self.content_scroll)
+            # Timer controls
+            self.content_view.addSubview_(timer_label)
+            self.content_view.addSubview_(self.timer_input)
+            self.content_view.addSubview_(timer_set_button)
+            self.content_view.addSubview_(self.timer_display)
+            self.content_view.addSubview_(self.progress_container)
             # Teleprompter controls
             self.content_view.addSubview_(self.play_button)
             self.content_view.addSubview_(reset_button)
@@ -228,6 +344,11 @@ class ContentListController(NSObject):
             self.content_view.addSubview_(font_larger)
             self.content_view.addSubview_(transparency_label)
             self.content_view.addSubview_(self.transparency_slider)
+            # Focus bar controls
+            self.content_view.addSubview_(focus_toggle_label)
+            self.content_view.addSubview_(self.focus_toggle_button)
+            self.content_view.addSubview_(focus_width_label)
+            self.content_view.addSubview_(self.focus_width_slider)
             # Action buttons
             self.content_view.addSubview_(add_button)
             self.content_view.addSubview_(refresh_button)
@@ -579,38 +700,86 @@ class ContentListController(NSObject):
             self.window.orderOut_(None)
             self.window = None  # Force recreation on next open
     
+    def _get_cached_color(self, key, r, g, b, a):
+        """Get or create a cached NSColor object"""
+        color_key = f"{key}_{r}_{g}_{b}_{a}"
+        if color_key not in self.cached_colors:
+            self.cached_colors[color_key] = NSColor.colorWithCalibratedRed_green_blue_alpha_(r, g, b, a)
+        return self.cached_colors[color_key]
+    
     def update_protection_state(self):
         """Update window protection and colors based on main controller's protection state"""
         if self.window is None:
             return
         
+        from Foundation import NSUserDefaults
+        defaults = NSUserDefaults.standardUserDefaults()
+        
         if self.main_controller.is_protected:
             # Protected: invisible during screen sharing, green tint
             self.window.setSharingType_(NSWindowSharingNone)
-            self.window.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*PROTECTED_WINDOW_BG)
-            )
-            self.content_view.setWantsLayer_(True)
-            self.content_view.layer().setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*PROTECTED_WINDOW_BG).CGColor()
-            )
-            self.content_text.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*PROTECTED_TEXT_BG)
-            )
+            
+            # Get protected colors from settings or use defaults
+            window_r = defaults.floatForKey_("ProtectedWindowBG_R")
+            if window_r == 0.0 and defaults.objectForKey_("ProtectedWindowBG_R") is None:
+                window_r = PROTECTED_WINDOW_BG[0]
+            window_g = defaults.floatForKey_("ProtectedWindowBG_G")
+            if window_g == 0.0 and defaults.objectForKey_("ProtectedWindowBG_G") is None:
+                window_g = PROTECTED_WINDOW_BG[1]
+            window_b = defaults.floatForKey_("ProtectedWindowBG_B")
+            if window_b == 0.0 and defaults.objectForKey_("ProtectedWindowBG_B") is None:
+                window_b = PROTECTED_WINDOW_BG[2]
+            
+            text_r = defaults.floatForKey_("ProtectedTextBG_R")
+            if text_r == 0.0 and defaults.objectForKey_("ProtectedTextBG_R") is None:
+                text_r = PROTECTED_TEXT_BG[0]
+            text_g = defaults.floatForKey_("ProtectedTextBG_G")
+            if text_g == 0.0 and defaults.objectForKey_("ProtectedTextBG_G") is None:
+                text_g = PROTECTED_TEXT_BG[1]
+            text_b = defaults.floatForKey_("ProtectedTextBG_B")
+            if text_b == 0.0 and defaults.objectForKey_("ProtectedTextBG_B") is None:
+                text_b = PROTECTED_TEXT_BG[2]
+            
+            window_color = self._get_cached_color('p_window', window_r, window_g, window_b, PROTECTED_WINDOW_BG[3])
+            text_color = self._get_cached_color('p_text', text_r, text_g, text_b, PROTECTED_TEXT_BG[3])
+            
+            self.window.setBackgroundColor_(window_color)
+            # Use setBackgroundColor instead of CGColor to avoid memory issues
+            self.content_view.setBackgroundColor_(window_color)
+            self.content_text.setBackgroundColor_(text_color)
             logger.info("✓ Browse Content protected (invisible, green tint)")
         else:
             # Unprotected: visible during screen sharing, gray
             self.window.setSharingType_(NSWindowSharingReadOnly)
-            self.window.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_WINDOW_BG)
-            )
-            self.content_view.setWantsLayer_(True)
-            self.content_view.layer().setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_WINDOW_BG).CGColor()
-            )
-            self.content_text.setBackgroundColor_(
-                NSColor.colorWithCalibratedRed_green_blue_alpha_(*NORMAL_TEXT_BG)
-            )
+            
+            # Get normal colors from settings or use defaults
+            window_r = defaults.floatForKey_("NormalWindowBG_R")
+            if window_r == 0.0 and defaults.objectForKey_("NormalWindowBG_R") is None:
+                window_r = NORMAL_WINDOW_BG[0]
+            window_g = defaults.floatForKey_("NormalWindowBG_G")
+            if window_g == 0.0 and defaults.objectForKey_("NormalWindowBG_G") is None:
+                window_g = NORMAL_WINDOW_BG[1]
+            window_b = defaults.floatForKey_("NormalWindowBG_B")
+            if window_b == 0.0 and defaults.objectForKey_("NormalWindowBG_B") is None:
+                window_b = NORMAL_WINDOW_BG[2]
+            
+            text_r = defaults.floatForKey_("NormalTextBG_R")
+            if text_r == 0.0 and defaults.objectForKey_("NormalTextBG_R") is None:
+                text_r = NORMAL_TEXT_BG[0]
+            text_g = defaults.floatForKey_("NormalTextBG_G")
+            if text_g == 0.0 and defaults.objectForKey_("NormalTextBG_G") is None:
+                text_g = NORMAL_TEXT_BG[1]
+            text_b = defaults.floatForKey_("NormalTextBG_B")
+            if text_b == 0.0 and defaults.objectForKey_("NormalTextBG_B") is None:
+                text_b = NORMAL_TEXT_BG[2]
+            
+            window_color = self._get_cached_color('n_window', window_r, window_g, window_b, NORMAL_WINDOW_BG[3])
+            text_color = self._get_cached_color('n_text', text_r, text_g, text_b, NORMAL_TEXT_BG[3])
+            
+            self.window.setBackgroundColor_(window_color)
+            # Use setBackgroundColor instead of CGColor to avoid memory issues
+            self.content_view.setBackgroundColor_(window_color)
+            self.content_text.setBackgroundColor_(text_color)
             logger.info("✓ Browse Content unprotected (visible, gray)")
     
     def togglePlay_(self, sender):
@@ -624,6 +793,12 @@ class ContentListController(NSObject):
         """Start auto-scrolling"""
         self.is_playing = True
         self.play_button.setTitle_("⏸ Pause")
+        
+        # Start timer if duration is set
+        if self.timer_duration > 0 and self.timer_start_time is None:
+            import time
+            self.timer_start_time = time.time()
+            self.timer_elapsed = 0
         
         # Create timer that fires every 0.03 seconds (approximately 30 FPS)
         self.timer = NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
@@ -643,6 +818,43 @@ class ContentListController(NSObject):
     
     def scrollStep_(self, timer):
         """Execute one scroll step"""
+        # Update timer if active
+        if self.timer_duration > 0 and self.timer_start_time is not None:
+            import time
+            self.timer_elapsed = time.time() - self.timer_start_time
+            remaining = max(0, self.timer_duration - self.timer_elapsed)
+            
+            # Update timer display
+            minutes = int(remaining // 60)
+            seconds = int(remaining % 60)
+            self.timer_display.setStringValue_("%02d:%02d" % (minutes, seconds))
+            
+            # Update progress bar
+            if self.timer_duration > 0:
+                progress = self.timer_elapsed / self.timer_duration
+                progress = min(1.0, progress)  # Cap at 100%
+                
+                # Get container width dynamically
+                container_width = self.progress_container.frame().size.width
+                fill_width = container_width * progress
+                
+                # Update fill width
+                fill_frame = self.progress_fill.frame()
+                fill_frame.size.width = fill_width
+                self.progress_fill.setFrame_(fill_frame)
+                
+                # Change color to red when 80% complete (last 20%)
+                if progress >= 0.8:
+                    self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.9, 0.2, 0.2, 1.0).CGColor())
+                    self.timer_display.setTextColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.9, 0.2, 0.2, 1.0))
+                else:
+                    self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+                    self.timer_display.setTextColor_(NSColor.blackColor())
+            
+            # Log when timer completes but don't stop playback
+            if remaining <= 0:
+                logger.info("Timer completed - continuing playback")
+        
         # Get current scroll position
         clip_view = self.content_scroll.contentView()
         bounds = clip_view.bounds()
@@ -666,6 +878,47 @@ class ContentListController(NSObject):
         new_point.y = new_y
         clip_view.scrollToPoint_(new_point)
         self.content_scroll.reflectScrolledClipView_(clip_view)
+        
+        # Update focus bar position if enabled
+        if self.focus_bar_enabled:
+            self.update_focus_bar_position()
+    
+    def setTimer_(self, sender):
+        """Set timer duration from input field"""
+        try:
+            minutes_str = self.timer_input.stringValue()
+            if minutes_str:
+                minutes = int(minutes_str)
+                if minutes > 0:
+                    self.timer_duration = minutes * 60  # Convert to seconds
+                    self.timer_elapsed = 0
+                    self.timer_start_time = None
+                    
+                    # Update display
+                    self.timer_display.setStringValue_("%02d:%02d" % (minutes, 0))
+                    
+                    # Reset progress bar
+                    fill_frame = self.progress_fill.frame()
+                    fill_frame.size.width = 0
+                    self.progress_fill.setFrame_(fill_frame)
+                    self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+                    self.timer_display.setTextColor_(NSColor.blackColor())
+                    
+                    logger.info("Timer set to %d minutes" % minutes)
+                else:
+                    logger.warning("Timer must be greater than 0")
+            else:
+                # Clear timer
+                self.timer_duration = 0
+                self.timer_elapsed = 0
+                self.timer_start_time = None
+                self.timer_display.setStringValue_("--:--")
+                fill_frame = self.progress_fill.frame()
+                fill_frame.size.width = 0
+                self.progress_fill.setFrame_(fill_frame)
+                logger.info("Timer cleared")
+        except ValueError:
+            logger.warning("Invalid timer input - must be a number")
     
     def resetPosition_(self, sender):
         """Reset scroll to top"""
@@ -678,6 +931,20 @@ class ContentListController(NSObject):
         # Pause if playing
         if self.is_playing:
             self.pause()
+        
+        # Reset timer
+        if self.timer_duration > 0:
+            self.timer_elapsed = 0
+            self.timer_start_time = None
+            minutes = int(self.timer_duration // 60)
+            self.timer_display.setStringValue_("%02d:00" % minutes)
+            
+            # Reset progress bar
+            fill_frame = self.progress_fill.frame()
+            fill_frame.size.width = 0
+            self.progress_fill.setFrame_(fill_frame)
+            self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+            self.timer_display.setTextColor_(NSColor.blackColor())
         
         logger.info("Scroll position reset to top")
     
@@ -703,3 +970,48 @@ class ContentListController(NSObject):
         self.window_alpha = sender.doubleValue()
         self.window.setAlphaValue_(self.window_alpha)
         logger.info("Window transparency changed to: %.2f" % self.window_alpha)
+    
+    def toggleFocusBar_(self, sender):
+        """Toggle focus bar highlight mode"""
+        self.focus_bar_enabled = not self.focus_bar_enabled
+        
+        if self.focus_bar_enabled:
+            self.focus_toggle_button.setTitle_("ON")
+            self.update_focus_bar_position()
+            self.top_overlay.setHidden_(False)
+            self.bottom_overlay.setHidden_(False)
+            logger.info("Focus bar enabled")
+        else:
+            self.focus_toggle_button.setTitle_("OFF")
+            self.top_overlay.setHidden_(True)
+            self.bottom_overlay.setHidden_(True)
+            logger.info("Focus bar disabled")
+    
+    def focusWidthChanged_(self, sender):
+        """Update focus bar width from slider"""
+        self.focus_bar_height = int(sender.doubleValue())
+        if self.focus_bar_enabled:
+            self.update_focus_bar_position()
+        logger.info("Focus bar height changed to: %d" % self.focus_bar_height)
+    
+    def update_focus_bar_position(self):
+        """Update the position and size of focus bar overlays"""
+        if not self.top_overlay or not self.bottom_overlay:
+            return
+        
+        scroll_frame = self.content_scroll.frame()
+        scroll_height = scroll_frame.size.height
+        scroll_width = scroll_frame.size.width
+        
+        # Calculate center focus area
+        center_y = scroll_height / 2.0
+        focus_top = center_y - (self.focus_bar_height / 2.0)
+        focus_bottom = center_y + (self.focus_bar_height / 2.0)
+        
+        # Update top overlay (from top of scroll view to top of focus area)
+        top_height = max(0, focus_top)
+        self.top_overlay.setFrame_(NSMakeRect(0, focus_bottom, scroll_width, top_height))
+        
+        # Update bottom overlay (from bottom of focus area to bottom of scroll view)
+        bottom_height = max(0, scroll_height - focus_bottom)
+        self.bottom_overlay.setFrame_(NSMakeRect(0, 0, scroll_width, focus_bottom - self.focus_bar_height))
