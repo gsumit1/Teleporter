@@ -1,164 +1,274 @@
 """
 Content Manager for Teleporter
-Manages content storage in Excel with ID, Timestamp, Title, and Content
+Manages content storage in SQLite database with ID, Timestamp, Title, and Content
 """
 
 import os
+import sqlite3
 import logging
 from datetime import datetime
-from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font, PatternFill, Alignment
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-EXCEL_FILE = os.path.expanduser("~/Documents/Teleporter_Content.xlsx")
-SHEET_NAME = "Content"
+DB_FILE = os.path.expanduser("~/Documents/Teleporter_Content.db")
+EXCEL_FILE = os.path.expanduser("~/Documents/Teleporter_Content.xlsx")  # For migration only
 
 class ContentManager:
-    """Manages content in Excel file"""
+    """Manages content in SQLite database"""
     
     def __init__(self):
-        self.excel_file = EXCEL_FILE
-        logger.info("Initializing ContentManager with file: %s" % self.excel_file)
-        self._init_excel_file()
+        self.db_file = DB_FILE
+        logger.info("Initializing ContentManager with database: %s" % self.db_file)
+        self._init_database()
+        self._migrate_from_excel_if_needed()
     
-    def _init_excel_file(self):
-        """Initialize Excel file with headers if it doesn't exist"""
-        if not os.path.exists(self.excel_file):
-            logger.info("Excel file not found. Creating new file: %s" % self.excel_file)
-            # Create new workbook
-            wb = Workbook()
+    def _init_database(self):
+        """Initialize SQLite database with schema if it doesn't exist"""
+        conn = sqlite3.connect(self.db_file)
+        cursor = conn.cursor()
+        
+        # Create table if not exists
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS content (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TEXT NOT NULL,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL
+            )
+        ''')
+        
+        # Create index on title for faster searches
+        cursor.execute('''
+            CREATE INDEX IF NOT EXISTS idx_title ON content(title)
+        ''')
+        
+        conn.commit()
+        conn.close()
+        logger.info("Database initialized successfully")
+    
+    def _migrate_from_excel_if_needed(self):
+        """Migrate data from Excel file if it exists and database is empty"""
+        # Check if Excel file exists and database is empty
+        if not os.path.exists(EXCEL_FILE):
+            logger.info("No Excel file found for migration")
+            return
+        
+        conn = sqlite3.connect(self.db_file)
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM content")
+        count = cursor.fetchone()[0]
+        conn.close()
+        
+        if count > 0:
+            logger.info("Database already has %d records, skipping migration" % count)
+            return
+        
+        # Migrate from Excel
+        logger.info("Starting migration from Excel to SQLite...")
+        try:
+            from openpyxl import load_workbook
+            
+            wb = load_workbook(EXCEL_FILE)
             ws = wb.active
-            ws.title = SHEET_NAME
             
-            # Add headers
-            headers = ["ID", "Timestamp", "Title", "Content"]
-            ws.append(headers)
+            conn = sqlite3.connect(self.db_file)
+            cursor = conn.cursor()
             
-            # Style headers
-            for col_num, header in enumerate(headers, 1):
-                cell = ws.cell(row=1, column=col_num)
-                cell.font = Font(bold=True, size=12)
-                cell.fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
-                cell.font = Font(bold=True, color="FFFFFF")
-                cell.alignment = Alignment(horizontal="center", vertical="center")
+            migrated_count = 0
+            for row in ws.iter_rows(min_row=2, values_only=True):
+                if row[0] is not None:  # Skip empty rows
+                    # row[0] = id (we'll let SQLite auto-increment)
+                    # row[1] = timestamp
+                    # row[2] = title
+                    # row[3] = content
+                    cursor.execute(
+                        "INSERT INTO content (timestamp, title, content) VALUES (?, ?, ?)",
+                        (row[1] if row[1] else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                         row[2] if row[2] else "Untitled",
+                         row[3] if row[3] else "")
+                    )
+                    migrated_count += 1
             
-            # Set column widths
-            ws.column_dimensions['A'].width = 10
-            ws.column_dimensions['B'].width = 20
-            ws.column_dimensions['C'].width = 30
-            ws.column_dimensions['D'].width = 50
+            conn.commit()
+            conn.close()
+            wb.close()
             
-            wb.save(self.excel_file)
-            logger.info("Created new Excel file with headers")
-        else:
-            logger.info("Excel file already exists: %s" % self.excel_file)
+            logger.info("Successfully migrated %d records from Excel to SQLite" % migrated_count)
+            
+            # Rename Excel file to backup
+            backup_file = EXCEL_FILE.replace('.xlsx', '_backup.xlsx')
+            os.rename(EXCEL_FILE, backup_file)
+            logger.info("Excel file backed up to: %s" % backup_file)
+            
+        except ImportError:
+            logger.warning("openpyxl not available, skipping Excel migration")
+        except Exception as e:
+            logger.error("Error during migration: %s" % str(e))
+            import traceback
+            traceback.print_exc()
     
     def add_content(self, title, content):
-        """Add new content to Excel file"""
+        """Add new content to database"""
         logger.info("Adding content - Title: '%s', Content length: %d chars" % (title, len(content)))
-        wb = load_workbook(self.excel_file)
-        ws = wb[SHEET_NAME]
         
-        # Get next ID
-        next_id = ws.max_row  # Starts from 1 (header) + 1 = 2 for first entry
-        logger.info("Next ID will be: %d (max_row: %d)" % (next_id, ws.max_row))
+        conn = sqlite3.connect(self.db_file)
+        cursor = conn.cursor()
         
-        # Add new row
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        ws.append([next_id, timestamp, title, content])
+        cursor.execute(
+            "INSERT INTO content (timestamp, title, content) VALUES (?, ?, ?)",
+            (timestamp, title, content)
+        )
         
-        # Style the new row
-        row_num = ws.max_row
-        for col_num in range(1, 5):
-            cell = ws.cell(row=row_num, column=col_num)
-            cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+        content_id = cursor.lastrowid
+        conn.commit()
+        conn.close()
         
-        wb.save(self.excel_file)
-        logger.info("Successfully saved content with ID: %d to Excel" % next_id)
-        return next_id
+        logger.info("Successfully saved content with ID: %d" % content_id)
+        return content_id
     
     def get_all_content(self):
-        """Get all content from Excel file"""
-        logger.info("Retrieving all content from Excel file: %s" % self.excel_file)
-        if not os.path.exists(self.excel_file):
-            logger.warning("Excel file does not exist: %s" % self.excel_file)
-            return []
+        """Get all content from database"""
+        logger.info("Retrieving all content from database")
         
-        wb = load_workbook(self.excel_file)
-        ws = wb[SHEET_NAME]
+        conn = sqlite3.connect(self.db_file)
+        conn.row_factory = sqlite3.Row  # Enable column access by name
+        cursor = conn.cursor()
         
-        logger.info("Excel file has %d rows (including header)" % ws.max_row)
+        cursor.execute("SELECT id, timestamp, title, content FROM content ORDER BY id")
+        rows = cursor.fetchall()
         
         content_list = []
-        for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-            if row[0] is not None:  # Skip empty rows
-                logger.info("Row %d: ID=%s, Title='%s'" % (row_num, row[0], row[2]))
-                content_list.append({
-                    'id': row[0],
-                    'timestamp': row[1],
-                    'title': row[2],
-                    'content': row[3]
-                })
+        for row in rows:
+            content_list.append({
+                'id': row['id'],
+                'timestamp': row['timestamp'],
+                'title': row['title'],
+                'content': row['content']
+            })
         
-        wb.close()
+        conn.close()
         logger.info("Retrieved %d content items" % len(content_list))
         return content_list
     
     def get_content_by_id(self, content_id):
         """Get specific content by ID"""
         logger.info("Searching for content with ID: %d" % content_id)
-        all_content = self.get_all_content()
-        for item in all_content:
-            if item['id'] == content_id:
-                logger.info("Found content with ID %d: '%s'" % (content_id, item['title']))
-                return item
+        
+        conn = sqlite3.connect(self.db_file)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        cursor.execute(
+            "SELECT id, timestamp, title, content FROM content WHERE id = ?",
+            (content_id,)
+        )
+        row = cursor.fetchone()
+        conn.close()
+        
+        if row:
+            logger.info("Found content with ID %d: '%s'" % (content_id, row['title']))
+            return {
+                'id': row['id'],
+                'timestamp': row['timestamp'],
+                'title': row['title'],
+                'content': row['content']
+            }
+        
         logger.warning("No content found with ID: %d" % content_id)
         return None
     
     def get_content_by_title(self, title):
-        """Get content by title"""
+        """Get content by title (partial match)"""
         logger.info("Searching for content with title containing: '%s'" % title)
-        all_content = self.get_all_content()
-        matching = [item for item in all_content if title.lower() in item['title'].lower()]
+        
+        conn = sqlite3.connect(self.db_file)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        cursor.execute(
+            "SELECT id, timestamp, title, content FROM content WHERE title LIKE ? ORDER BY id",
+            ('%' + title + '%',)
+        )
+        rows = cursor.fetchall()
+        
+        matching = []
+        for row in rows:
+            matching.append({
+                'id': row['id'],
+                'timestamp': row['timestamp'],
+                'title': row['title'],
+                'content': row['content']
+            })
+        
+        conn.close()
         logger.info("Found %d matching items" % len(matching))
         return matching
     
     def update_content(self, content_id, title=None, content=None):
         """Update existing content"""
-        wb = load_workbook(self.excel_file)
-        ws = wb[SHEET_NAME]
+        logger.info("Updating content with ID: %d" % content_id)
         
-        for row_num in range(2, ws.max_row + 1):
-            if ws.cell(row=row_num, column=1).value == content_id:
-                if title is not None:
-                    ws.cell(row=row_num, column=3).value = title
-                if content is not None:
-                    ws.cell(row=row_num, column=4).value = content
-                # Update timestamp
-                ws.cell(row=row_num, column=2).value = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                wb.save(self.excel_file)
-                return True
+        conn = sqlite3.connect(self.db_file)
+        cursor = conn.cursor()
         
-        wb.close()
-        return False
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        
+        if title is not None and content is not None:
+            cursor.execute(
+                "UPDATE content SET timestamp = ?, title = ?, content = ? WHERE id = ?",
+                (timestamp, title, content, content_id)
+            )
+        elif title is not None:
+            cursor.execute(
+                "UPDATE content SET timestamp = ?, title = ? WHERE id = ?",
+                (timestamp, title, content_id)
+            )
+        elif content is not None:
+            cursor.execute(
+                "UPDATE content SET timestamp = ?, content = ? WHERE id = ?",
+                (timestamp, content, content_id)
+            )
+        
+        rows_affected = cursor.rowcount
+        conn.commit()
+        conn.close()
+        
+        success = rows_affected > 0
+        if success:
+            logger.info("Successfully updated content ID: %d" % content_id)
+        else:
+            logger.warning("No content found with ID: %d" % content_id)
+        
+        return success
     
     def delete_content(self, content_id):
         """Delete content by ID"""
-        wb = load_workbook(self.excel_file)
-        ws = wb[SHEET_NAME]
+        logger.info("Deleting content with ID: %d" % content_id)
         
-        for row_num in range(2, ws.max_row + 1):
-            if ws.cell(row=row_num, column=1).value == content_id:
-                ws.delete_rows(row_num)
-                wb.save(self.excel_file)
-                return True
+        conn = sqlite3.connect(self.db_file)
+        cursor = conn.cursor()
         
-        wb.close()
-        return False
+        cursor.execute("DELETE FROM content WHERE id = ?", (content_id,))
+        rows_affected = cursor.rowcount
+        
+        conn.commit()
+        conn.close()
+        
+        success = rows_affected > 0
+        if success:
+            logger.info("Successfully deleted content ID: %d" % content_id)
+        else:
+            logger.warning("No content found with ID: %d" % content_id)
+        
+        return success
+    
+    def get_db_path(self):
+        """Get the database file path"""
+        return self.db_file
     
     def get_excel_path(self):
-        """Get the path to the Excel file"""
-        return self.excel_file
+        """Get the path to the database file (for backward compatibility)"""
+        return self.db_file

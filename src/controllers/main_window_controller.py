@@ -191,43 +191,35 @@ class MainWindowController(NSObject):
         # Create menu
         menu = NSMenu.alloc().init()
         
-        show_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Show Notes (⌃N)", "showWindow:", ""
-        )
-        show_item.setTarget_(self)
-        
-        hide_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Hide Notes (Esc)", "hideWindow:", ""
-        )
-        hide_item.setTarget_(self)
-        
         # Toggle protection menu item
         self.protection_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "🔒 Protection: ON", "toggleProtection:", ""
         )
         self.protection_item.setTarget_(self)
         
-        # Window size controls
-        increase_size_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Increase Size (⌘+)", "increaseSize:", "+"
-        )
-        increase_size_item.setTarget_(self)
-        
-        decrease_size_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Decrease Size (⌘-)", "decreaseSize:", "-"
-        )
-        decrease_size_item.setTarget_(self)
-        
-        reset_size_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Reset Size", "resetSize:", ""
-        )
-        reset_size_item.setTarget_(self)
-        
         # Browse content menu item
         browse_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "📋 Browse Content...", "showContentList:", ""
         )
         browse_content_item.setTarget_(self.content_list_controller)
+        
+        # Manage content menu item
+        manage_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            "📝 Manage Content...", "showManageContent:", ""
+        )
+        manage_content_item.setTarget_(self.content_list_controller)
+        
+        # Add Content menu item
+        add_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            "➕ Add Content...", "addContent:", ""
+        )
+        add_content_item.setTarget_(self.content_list_controller)
+        
+        # Open Database menu item
+        open_db_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            "💾 Open Database Folder", "openDatabase:", ""
+        )
+        open_db_item.setTarget_(self.content_list_controller)
         
         # Settings menu item
         settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
@@ -239,17 +231,14 @@ class MainWindowController(NSObject):
             "Quit Teleporter", "terminate:", ""
         )
         
-        menu.addItem_(show_item)
-        menu.addItem_(hide_item)
-        menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(browse_content_item)
+        menu.addItem_(manage_content_item)
+        menu.addItem_(add_content_item)
+        menu.addItem_(open_db_item)
+        menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(settings_item)
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(self.protection_item)
-        menu.addItem_(NSMenuItem.separatorItem())
-        menu.addItem_(increase_size_item)
-        menu.addItem_(decrease_size_item)
-        menu.addItem_(reset_size_item)
         menu.addItem_(NSMenuItem.separatorItem())
         menu.addItem_(quit_item)
         
@@ -312,36 +301,6 @@ class MainWindowController(NSObject):
         self.update_status_icon()
         self.update_window_border()
     
-    def increaseSize_(self, sender):
-        """Increase window size"""
-        new_width = min(self.current_width + SIZE_INCREMENT, WINDOW_MAX_WIDTH)
-        new_height = min(self.current_height + SIZE_INCREMENT, WINDOW_MAX_HEIGHT)
-        
-        # Show window if hidden
-        if not self.is_visible:
-            self.showWindow_(None)
-        
-        self._resize_window(new_width, new_height)
-    
-    def decreaseSize_(self, sender):
-        """Decrease window size"""
-        new_width = max(self.current_width - SIZE_INCREMENT, WINDOW_MIN_WIDTH)
-        new_height = max(self.current_height - SIZE_INCREMENT, WINDOW_MIN_HEIGHT)
-        
-        # Show window if hidden
-        if not self.is_visible:
-            self.showWindow_(None)
-        
-        self._resize_window(new_width, new_height)
-    
-    def resetSize_(self, sender):
-        """Reset window to default size"""
-        # Show window if hidden
-        if not self.is_visible:
-            self.showWindow_(None)
-        
-        self._resize_window(WINDOW_WIDTH, WINDOW_HEIGHT)
-    
     def _resize_window(self, new_width, new_height):
         """Resize the window and update all subviews"""
         if new_width == self.current_width and new_height == self.current_height:
@@ -384,10 +343,26 @@ class MainWindowController(NSObject):
     
     def update_status_icon(self):
         """Update menu bar icon based on protection status"""
+        from AppKit import NSImage
+        
         if self.is_protected:
-            self.status_item.setTitle_(ICON_PROTECTED)
+            # Use shield symbol for protected mode
+            image = NSImage.imageWithSystemSymbolName_accessibilityDescription_("shield.fill", None)
         else:
-            self.status_item.setTitle_(ICON_NORMAL)
+            # Use shield with slash for normal mode
+            image = NSImage.imageWithSystemSymbolName_accessibilityDescription_("shield.slash", None)
+        
+        if image:
+            # Set template mode for proper menu bar appearance
+            image.setTemplate_(True)
+            self.status_item.setImage_(image)
+            self.status_item.setTitle_("")  # Clear text when using image
+        else:
+            # Fallback to emoji if SF Symbols not available
+            if self.is_protected:
+                self.status_item.setTitle_(ICON_PROTECTED)
+            else:
+                self.status_item.setTitle_(ICON_NORMAL)
     
     def _get_cached_color(self, key, r, g, b, a):
         """Get or create a cached NSColor object"""

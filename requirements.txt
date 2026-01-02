@@ -1,4 +1,4 @@
 # macOS Native App - Screen Capture Protection
 pyobjc-framework-Cocoa>=9.0
 pyobjc-core>=9.0
-openpyxl>=3.1.0
+# openpyxl>=3.1.0  # No longer needed - using SQLite (built-in)
