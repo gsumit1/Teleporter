@@ -1,5 +1,5 @@
 """
-Main Application class for Teleporter
+Main Application class for PrepPro
 """
 
 import sys
@@ -9,8 +9,8 @@ from PyObjCTools import AppHelper
 from .controllers import MainWindowController
 
 
-class TeleporterApp:
-    """Main Teleporter application"""
+class PrepProApp:
+    """Main PrepPro application"""
     
     def __init__(self):
         self.app = NSApplication.sharedApplication()
@@ -26,7 +26,7 @@ class TeleporterApp:
     def _print_startup_message(self):
         """Print startup information to console"""
         print("=" * 60)
-        print("⚡ TELEPORTER - Screen-Share Invisible App")
+        print("⚡ PREPPRO - Presentation & Preparation Professional")
         print("=" * 60)
         print("\n✅ App running in menu bar (🛡️)\n")
         print("CONTROLS:")
@@ -59,7 +59,7 @@ class TeleporterApp:
 def main():
     """Entry point for the application"""
     try:
-        app = TeleporterApp()
+        app = PrepProApp()
         app.run()
     except KeyboardInterrupt:
         print("\n\n👋 Stopped!")

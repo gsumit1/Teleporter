@@ -62,7 +62,7 @@ class SettingsController(NSObject):
                 False
             )
             
-            self.window.setTitle_("Teleporter Settings")
+            self.window.setTitle_("PrepPro Settings")
             self.window.setLevel_(NSFloatingWindowLevel)
             
             content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))

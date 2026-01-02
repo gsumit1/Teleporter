@@ -1,5 +1,5 @@
 """
-Constants and configuration for Teleporter
+Constants and configuration for PrepPro
 """
 
 # Window configuration
@@ -41,10 +41,10 @@ TEXT_COLOR_LIGHT = (0.9, 0.9, 0.9, 1.0)
 TEXT_COLOR_DIM = (0.6, 0.6, 0.6, 1.0)
 
 # User defaults key
-NOTES_STORAGE_KEY = "TeleporterNotes"
+NOTES_STORAGE_KEY = "PrepProNotes"
 
 # UI Text
-WINDOW_TITLE = "🛡️ Teleporter - Drag to Move"
+WINDOW_TITLE = "🛡️ PrepPro - Drag to Move"
 SIZE_LABEL_TEXT = "↔ Resize"
 
 # Menu bar icons

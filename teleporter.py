@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Teleporter - Screen-Share Invisible App
+PrepPro - Presentation & Preparation Professional
 Main entry point
 
 Usage:

@@ -19,6 +19,9 @@ from ..constants import *
 from ..views import ResizeHandleView
 from .content_list_controller import ContentListController
 from .settings_controller import SettingsController
+from .license_controller import LicenseController
+from ..license_manager import LicenseManager
+from ..update_manager import UpdateManager
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +58,13 @@ class MainWindowController(NSObject):
         # Create settings controller
         self.settings_controller = SettingsController.alloc().initWithMainController_(self)
         
+        # Create license controller and manager
+        self.license_controller = LicenseController.alloc().initWithMainController_(self)
+        self.license_manager = LicenseManager()
+        
+        # Create update manager
+        self.update_manager = UpdateManager.alloc().init()
+        
         # Create window
         self.create_window()
         
@@ -66,6 +76,12 @@ class MainWindowController(NSObject):
         
         # Set up global hotkey observer
         self.setup_hotkeys()
+        
+        # Check license status on startup
+        self.check_license_status()
+        
+        # Check for updates in background
+        self.check_for_updates_on_startup()
         
         return self
     
@@ -191,56 +207,89 @@ class MainWindowController(NSObject):
         # Create menu
         menu = NSMenu.alloc().init()
         
-        # Toggle protection menu item
-        self.protection_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "🔒 Protection: ON", "toggleProtection:", ""
-        )
-        self.protection_item.setTarget_(self)
-        
-        # Browse content menu item
-        browse_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "📋 Browse Content...", "showContentList:", ""
-        )
-        browse_content_item.setTarget_(self.content_list_controller)
-        
-        # Manage content menu item
-        manage_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "📝 Manage Content...", "showManageContent:", ""
-        )
-        manage_content_item.setTarget_(self.content_list_controller)
-        
-        # Add Content menu item
-        add_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "➕ Add Content...", "addContent:", ""
-        )
-        add_content_item.setTarget_(self.content_list_controller)
-        
-        # Open Database menu item
-        open_db_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "💾 Open Database Folder", "openDatabase:", ""
-        )
-        open_db_item.setTarget_(self.content_list_controller)
-        
-        # Settings menu item
-        settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "⚙️ Settings...", "showSettings:", ","
-        )
-        settings_item.setTarget_(self.settings_controller)
-        
-        quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Quit Teleporter", "terminate:", ""
-        )
-        
-        menu.addItem_(browse_content_item)
-        menu.addItem_(manage_content_item)
-        menu.addItem_(add_content_item)
-        menu.addItem_(open_db_item)
-        menu.addItem_(NSMenuItem.separatorItem())
-        menu.addItem_(settings_item)
-        menu.addItem_(NSMenuItem.separatorItem())
-        menu.addItem_(self.protection_item)
-        menu.addItem_(NSMenuItem.separatorItem())
-        menu.addItem_(quit_item)
+        # Check if licensed
+        if self.license_manager.is_licensed():
+            # Full menu for licensed users
+            # Toggle protection menu item
+            self.protection_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🔒 Protection: ON", "toggleProtection:", ""
+            )
+            self.protection_item.setTarget_(self)
+            
+            # Browse content menu item
+            browse_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "📋 Browse Content...", "showContentList:", ""
+            )
+            browse_content_item.setTarget_(self.content_list_controller)
+            
+            # Manage content menu item
+            manage_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "📝 Manage Content...", "showManageContent:", ""
+            )
+            manage_content_item.setTarget_(self.content_list_controller)
+            
+            # Add Content menu item
+            add_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "➕ Add Content...", "addContent:", ""
+            )
+            add_content_item.setTarget_(self.content_list_controller)
+            
+            # Open Database menu item
+            open_db_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "💾 Open Database Folder", "openDatabase:", ""
+            )
+            open_db_item.setTarget_(self.content_list_controller)
+            
+            # Settings menu item
+            settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "⚙️ Settings...", "showSettings:", ","
+            )
+            settings_item.setTarget_(self.settings_controller)
+            
+            # License menu item
+            license_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🔑 License...", "showLicense:", ""
+            )
+            license_item.setTarget_(self.license_controller)
+            
+            # Check for Updates menu item
+            update_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🔄 Check for Updates...", "checkForUpdates:", ""
+            )
+            update_item.setTarget_(self)
+            
+            quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "Quit PrepPro", "terminate:", ""
+            )
+            
+            menu.addItem_(browse_content_item)
+            menu.addItem_(manage_content_item)
+            menu.addItem_(add_content_item)
+            menu.addItem_(open_db_item)
+            menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(settings_item)
+            menu.addItem_(license_item)
+            menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(update_item)
+            menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(self.protection_item)
+            menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(quit_item)
+        else:
+            # Limited menu for unlicensed users
+            # License menu item
+            license_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🔑 Activate License...", "showLicense:", ""
+            )
+            license_item.setTarget_(self.license_controller)
+            
+            quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "Quit PrepPro", "terminate:", ""
+            )
+            
+            menu.addItem_(license_item)
+            menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(quit_item)
         
         self.status_item.setMenu_(menu)
     
@@ -278,6 +327,10 @@ class MainWindowController(NSObject):
     
     def toggleWindow_(self, sender):
         """Toggle window visibility"""
+        # Block if not licensed
+        if not self.license_manager.is_licensed():
+            return
+            
         if self.is_visible:
             self.hideWindow_(None)
         else:
@@ -285,6 +338,10 @@ class MainWindowController(NSObject):
     
     def toggleProtection_(self, sender):
         """Toggle screen capture protection on/off"""
+        # Block if not licensed
+        if not self.license_manager.is_licensed():
+            return
+            
         self.is_protected = not self.is_protected
         
         if self.is_protected:
@@ -494,6 +551,70 @@ class MainWindowController(NSObject):
             logger.error("Error applying settings: %s" % str(e))
             import traceback
             traceback.print_exc()
+    
+    def check_license_status(self):
+        """Check license status on startup and show window if needed"""
+        try:
+            if not self.license_manager.is_licensed():
+                # No license - show license window immediately
+                logger.info("No license found - showing license window")
+                # Delay showing license window to let app fully load
+                from AppKit import NSTimer
+                NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+                    1.0, self, "showLicenseWindowDelayed:", None, False
+                )
+            else:
+                logger.info("License active")
+        except Exception as e:
+            logger.error(f"Error checking license status: {e}")
+    
+    def showLicenseWindowDelayed_(self, timer):
+        """Show license window after delay"""
+        self.license_controller.showLicenseWindow_(None)
+    
+    def updateLicenseStatus(self):
+        """Called when license status changes"""
+        logger.info("License status updated")
+        # Rebuild menu with full options
+        self.create_menubar()
+        # Update icon
+        self.update_status_icon()
+    
+    def check_for_updates_on_startup(self):
+        """Check for updates on startup (in background)"""
+        try:
+            if self.update_manager.should_check_for_updates():
+                # Delay update check to not slow down startup
+                from AppKit import NSTimer
+                NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+                    3.0, self, "performUpdateCheck:", None, False
+                )
+        except Exception as e:
+            logger.error(f"Error scheduling update check: {e}")
+    
+    def performUpdateCheck_(self, timer):
+        """Perform update check in background"""
+        try:
+            self.update_manager.update_last_check_time()
+            self.update_manager.check_for_updates_silently()
+        except Exception as e:
+            logger.error(f"Error checking for updates: {e}")
+    
+    def checkForUpdates_(self, sender):
+        """Manual update check triggered from menu"""
+        # Block if not licensed
+        if not self.license_manager.is_licensed():
+            return
+            
+        try:
+            update_available, version, download_url, release_notes = self.update_manager.check_for_updates(
+                show_no_update_alert=True
+            )
+            
+            if update_available and not self.update_manager.should_skip_version(version):
+                self.update_manager.prompt_for_update(version, download_url, release_notes)
+        except Exception as e:
+            logger.error(f"Error checking for updates: {e}")
     
     def terminate_(self, sender):
         """Quit the application"""

@@ -1,5 +1,5 @@
 """
-Content Manager for Teleporter
+Content Manager for PrepPro
 Manages content storage in SQLite database with ID, Timestamp, Title, and Content
 """
 
@@ -12,8 +12,8 @@ from datetime import datetime
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-DB_FILE = os.path.expanduser("~/Documents/Teleporter_Content.db")
-EXCEL_FILE = os.path.expanduser("~/Documents/Teleporter_Content.xlsx")  # For migration only
+DB_FILE = os.path.expanduser("~/Documents/PrepPro_Content.db")
+EXCEL_FILE = os.path.expanduser("~/Documents/PrepPro_Content.xlsx")  # For migration only
 
 class ContentManager:
     """Manages content in SQLite database"""
