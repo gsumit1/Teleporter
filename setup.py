@@ -13,6 +13,7 @@ DATA_FILES = [
 ]
 OPTIONS = {
     'argv_emulation': False,
+    'arch': 'universal2',  # Support both Intel and Apple Silicon
     'packages': ['AppKit', 'Foundation', 'objc', 'openpyxl', 'logging', 'sqlite3'],
     'semi_standalone': False,
     'strip': True,
