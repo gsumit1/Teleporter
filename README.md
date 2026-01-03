@@ -52,7 +52,7 @@ python3 teleporter.py
 ### Core Features
 - 🛡️ **Screen-share invisible** - Works with Zoom, Teams, Google Meet, Discord, OBS
 - 📝 **Teleprompter mode** - Auto-scroll with timer and focus bar
-- 💾 **Content library** - Save unlimited notes to Excel database
+- 💾 **Content library** - Save unlimited notes to SQLite database
 - ⌨️ **Keyboard shortcuts** - Control+N to toggle, Esc to hide
 - 🎨 **Customizable** - Colors, fonts, transparency, window size
 
@@ -396,7 +396,7 @@ PrepPro/
 │   ├── views/
 │   │   └── resize_handle.py             # Resize widget
 │   ├── constants.py                     # Configuration
-│   ├── content_manager.py               # Excel database manager
+│   ├── content_manager.py               # SQLite database manager
 │   ├── license_manager.py               # Gumroad API integration
 │   ├── update_manager.py                # Auto-update (GitHub)
 │   └── app.py                           # Application entry
@@ -422,7 +422,7 @@ PrepPro/
 - Manual check available in menu
 
 **Content Management:**
-- `content_manager.py` - Excel database (openpyxl)
+- `content_manager.py` - SQLite database
 - Saves to `~/Documents/PrepPro_Content.db`
 - Unlimited content storage
 

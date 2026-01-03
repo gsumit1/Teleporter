@@ -171,7 +171,7 @@ Enter your license key to unlock:
 • Screen-share invisible notes
 • Teleprompter mode with timer
 • Auto-scroll with focus bar
-• Save unlimited content to Excel
+• Save unlimited content to database
 • Customizable colors & transparency
 • Keyboard shortcuts (⌃N, Esc)
 

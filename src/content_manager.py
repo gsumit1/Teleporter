@@ -13,7 +13,6 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 logger = logging.getLogger(__name__)
 
 DB_FILE = os.path.expanduser("~/Documents/PrepPro_Content.db")
-EXCEL_FILE = os.path.expanduser("~/Documents/PrepPro_Content.xlsx")  # For migration only
 
 class ContentManager:
     """Manages content in SQLite database"""
@@ -22,7 +21,6 @@ class ContentManager:
         self.db_file = DB_FILE
         logger.info("Initializing ContentManager with database: %s" % self.db_file)
         self._init_database()
-        self._migrate_from_excel_if_needed()
     
     def _init_database(self):
         """Initialize SQLite database with schema if it doesn't exist"""
@@ -47,67 +45,6 @@ class ContentManager:
         conn.commit()
         conn.close()
         logger.info("Database initialized successfully")
-    
-    def _migrate_from_excel_if_needed(self):
-        """Migrate data from Excel file if it exists and database is empty"""
-        # Check if Excel file exists and database is empty
-        if not os.path.exists(EXCEL_FILE):
-            logger.info("No Excel file found for migration")
-            return
-        
-        conn = sqlite3.connect(self.db_file)
-        cursor = conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM content")
-        count = cursor.fetchone()[0]
-        conn.close()
-        
-        if count > 0:
-            logger.info("Database already has %d records, skipping migration" % count)
-            return
-        
-        # Migrate from Excel
-        logger.info("Starting migration from Excel to SQLite...")
-        try:
-            from openpyxl import load_workbook
-            
-            wb = load_workbook(EXCEL_FILE)
-            ws = wb.active
-            
-            conn = sqlite3.connect(self.db_file)
-            cursor = conn.cursor()
-            
-            migrated_count = 0
-            for row in ws.iter_rows(min_row=2, values_only=True):
-                if row[0] is not None:  # Skip empty rows
-                    # row[0] = id (we'll let SQLite auto-increment)
-                    # row[1] = timestamp
-                    # row[2] = title
-                    # row[3] = content
-                    cursor.execute(
-                        "INSERT INTO content (timestamp, title, content) VALUES (?, ?, ?)",
-                        (row[1] if row[1] else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                         row[2] if row[2] else "Untitled",
-                         row[3] if row[3] else "")
-                    )
-                    migrated_count += 1
-            
-            conn.commit()
-            conn.close()
-            wb.close()
-            
-            logger.info("Successfully migrated %d records from Excel to SQLite" % migrated_count)
-            
-            # Rename Excel file to backup
-            backup_file = EXCEL_FILE.replace('.xlsx', '_backup.xlsx')
-            os.rename(EXCEL_FILE, backup_file)
-            logger.info("Excel file backed up to: %s" % backup_file)
-            
-        except ImportError:
-            logger.warning("openpyxl not available, skipping Excel migration")
-        except Exception as e:
-            logger.error("Error during migration: %s" % str(e))
-            import traceback
-            traceback.print_exc()
     
     def add_content(self, title, content):
         """Add new content to database"""
@@ -269,6 +206,10 @@ class ContentManager:
         """Get the database file path"""
         return self.db_file
     
+    def get_database_path(self):
+        """Get the path to the SQLite database file"""
+        return self.db_file
+    
     def get_excel_path(self):
-        """Get the path to the database file (for backward compatibility)"""
+        """Get the path to the database file (legacy method for backward compatibility)"""
         return self.db_file
