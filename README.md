@@ -423,7 +423,7 @@ PrepPro/
 
 **Content Management:**
 - `content_manager.py` - SQLite database
-- Saves to `~/Documents/PrepPro_Content.db`
+- Saves to `~/Library/Application Support/PrepPro/PrepPro_Content.db`
 - Unlimited content storage
 
 ---

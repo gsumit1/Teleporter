@@ -12,12 +12,17 @@ from datetime import datetime
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-DB_FILE = os.path.expanduser("~/Documents/PrepPro_Content.db")
+# Use Application Support directory (macOS best practice)
+APP_SUPPORT = os.path.expanduser("~/Library/Application Support/PrepPro")
+DB_FILE = os.path.join(APP_SUPPORT, "PrepPro_Content.db")
 
 class ContentManager:
     """Manages content in SQLite database"""
     
     def __init__(self):
+        # Create Application Support directory if it doesn't exist
+        os.makedirs(APP_SUPPORT, exist_ok=True)
+        
         self.db_file = DB_FILE
         logger.info("Initializing ContentManager with database: %s" % self.db_file)
         self._init_database()
@@ -208,8 +213,4 @@ class ContentManager:
     
     def get_database_path(self):
         """Get the path to the SQLite database file"""
-        return self.db_file
-    
-    def get_excel_path(self):
-        """Get the path to the database file (legacy method for backward compatibility)"""
         return self.db_file

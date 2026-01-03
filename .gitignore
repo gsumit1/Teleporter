@@ -42,5 +42,6 @@ env/
 *.old.md
 *.log
 
-# User data
+# User data (legacy locations)
 ~/Documents/PrepPro_Content.xlsx
+~/Documents/PrepPro_Content.db
