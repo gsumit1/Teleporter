@@ -21,6 +21,9 @@ class LicenseManager:
     PRODUCT_PERMALINK = "preppro"  # Get this from Gumroad dashboard
     GUMROAD_API = "https://api.gumroad.com/v2/licenses/verify"
     
+    # Set to False to disable license checking (for development)
+    LICENSE_ENABLED = False
+    
     def __init__(self):
         self.defaults = NSUserDefaults.standardUserDefaults()
         self.app_id = "com.preppro.app"
@@ -122,6 +125,8 @@ class LicenseManager:
     
     def is_licensed(self):
         """Check if app has valid license stored"""
+        if not self.LICENSE_ENABLED:
+            return True  # Bypass license check
         license_key = self.defaults.stringForKey_(f"{self.app_id}.license_key")
         return license_key is not None and len(license_key) > 0
     
@@ -145,6 +150,8 @@ class LicenseManager:
     
     def requires_activation(self):
         """Check if app requires license activation"""
+        if not self.LICENSE_ENABLED:
+            return False  # No activation required
         return not self.is_licensed()
     
 

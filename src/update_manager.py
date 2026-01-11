@@ -7,6 +7,7 @@ import json
 import urllib.request
 import urllib.error
 from Foundation import NSUserDefaults, NSObject
+import objc
 import logging
 import subprocess
 import os
@@ -22,9 +23,13 @@ class UpdateManager(NSObject):
     GITHUB_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
     CURRENT_VERSION = "1.0.0"  # Update this with each release
     
-    def __init__(self):
+    def init(self):
+        self = objc.super(UpdateManager, self).init()
+        if self is None:
+            return None
         self.defaults = NSUserDefaults.standardUserDefaults()
         self.app_id = "com.preppro.app"
+        return self
     
     def check_for_updates(self, show_no_update_alert=False):
         """

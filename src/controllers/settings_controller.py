@@ -64,117 +64,118 @@ class SettingsController(NSObject):
             
             self.window.setTitle_("PrepPro Settings")
             self.window.setLevel_(NSFloatingWindowLevel)
+            self.window.setReleasedWhenClosed_(False)
             
-            content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))
+            self.settings_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))
             
             # Title
-            title = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 450, 560, 30))
-            title.setStringValue_("⚙️ Settings")
-            title.setBezeled_(False)
-            title.setDrawsBackground_(False)
-            title.setEditable_(False)
-            title.setFont_(NSFont.boldSystemFontOfSize_(20))
+            self.settings_title = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 450, 560, 30))
+            self.settings_title.setStringValue_("⚙️ Settings")
+            self.settings_title.setBezeled_(False)
+            self.settings_title.setDrawsBackground_(False)
+            self.settings_title.setEditable_(False)
+            self.settings_title.setFont_(NSFont.boldSystemFontOfSize_(20))
             
             # Section: Protected Mode Colors
             y_pos = 400
-            section1 = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
-            section1.setStringValue_("Protected Mode Colors (Light Sky Blue)")
-            section1.setBezeled_(False)
-            section1.setDrawsBackground_(False)
-            section1.setEditable_(False)
-            section1.setFont_(NSFont.boldSystemFontOfSize_(14))
+            self.section1_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section1_label.setStringValue_("Protected Mode Colors (Light Sky Blue)")
+            self.section1_label.setBezeled_(False)
+            self.section1_label.setDrawsBackground_(False)
+            self.section1_label.setEditable_(False)
+            self.section1_label.setFont_(NSFont.boldSystemFontOfSize_(14))
             
             # Header Color
             y_pos -= 40
-            header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            header_label.setStringValue_("Header Color:")
-            header_label.setBezeled_(False)
-            header_label.setDrawsBackground_(False)
-            header_label.setEditable_(False)
+            self.header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.header_label.setStringValue_("Header Color:")
+            self.header_label.setBezeled_(False)
+            self.header_label.setDrawsBackground_(False)
+            self.header_label.setEditable_(False)
             
             self.protected_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(250, y_pos - 5, 60, 30))
             self.protected_header_color.setColor_(self._get_color("ProtectedHeaderColor", (0.3, 0.6, 0.8)))
             
             # Window Background
             y_pos -= 40
-            window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            window_bg_label.setStringValue_("Window Background:")
-            window_bg_label.setBezeled_(False)
-            window_bg_label.setDrawsBackground_(False)
-            window_bg_label.setEditable_(False)
+            self.window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.window_bg_label.setStringValue_("Window Background:")
+            self.window_bg_label.setBezeled_(False)
+            self.window_bg_label.setDrawsBackground_(False)
+            self.window_bg_label.setEditable_(False)
             
             self.protected_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(250, y_pos - 5, 60, 30))
             self.protected_window_bg.setColor_(self._get_color("ProtectedWindowBG", (0.5, 0.75, 0.9)))
             
             # Text Background
             y_pos -= 40
-            text_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            text_bg_label.setStringValue_("Text Background:")
-            text_bg_label.setBezeled_(False)
-            text_bg_label.setDrawsBackground_(False)
-            text_bg_label.setEditable_(False)
+            self.text_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.text_bg_label.setStringValue_("Text Background:")
+            self.text_bg_label.setBezeled_(False)
+            self.text_bg_label.setDrawsBackground_(False)
+            self.text_bg_label.setEditable_(False)
             
             self.protected_text_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(250, y_pos - 5, 60, 30))
             self.protected_text_bg.setColor_(self._get_color("ProtectedTextBG", (0.55, 0.8, 0.95)))
             
             # Section: Normal Mode Colors
             y_pos -= 60
-            section2 = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
-            section2.setStringValue_("Normal Mode Colors (Gray)")
-            section2.setBezeled_(False)
-            section2.setDrawsBackground_(False)
-            section2.setEditable_(False)
-            section2.setFont_(NSFont.boldSystemFontOfSize_(14))
+            self.section2_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section2_label.setStringValue_("Normal Mode Colors (Gray)")
+            self.section2_label.setBezeled_(False)
+            self.section2_label.setDrawsBackground_(False)
+            self.section2_label.setEditable_(False)
+            self.section2_label.setFont_(NSFont.boldSystemFontOfSize_(14))
             
             # Header Color
             y_pos -= 40
-            normal_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            normal_header_label.setStringValue_("Header Color:")
-            normal_header_label.setBezeled_(False)
-            normal_header_label.setDrawsBackground_(False)
-            normal_header_label.setEditable_(False)
+            self.normal_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.normal_header_label.setStringValue_("Header Color:")
+            self.normal_header_label.setBezeled_(False)
+            self.normal_header_label.setDrawsBackground_(False)
+            self.normal_header_label.setEditable_(False)
             
             self.normal_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(250, y_pos - 5, 60, 30))
             self.normal_header_color.setColor_(self._get_color("NormalHeaderColor", (0.25, 0.25, 0.25)))
             
             # Window Background
             y_pos -= 40
-            normal_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            normal_window_bg_label.setStringValue_("Window Background:")
-            normal_window_bg_label.setBezeled_(False)
-            normal_window_bg_label.setDrawsBackground_(False)
-            normal_window_bg_label.setEditable_(False)
+            self.normal_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.normal_window_bg_label.setStringValue_("Window Background:")
+            self.normal_window_bg_label.setBezeled_(False)
+            self.normal_window_bg_label.setDrawsBackground_(False)
+            self.normal_window_bg_label.setEditable_(False)
             
             self.normal_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(250, y_pos - 5, 60, 30))
             self.normal_window_bg.setColor_(self._get_color("NormalWindowBG", (0.3, 0.3, 0.3)))
             
             # Text Background
             y_pos -= 40
-            normal_text_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            normal_text_bg_label.setStringValue_("Text Background:")
-            normal_text_bg_label.setBezeled_(False)
-            normal_text_bg_label.setDrawsBackground_(False)
-            normal_text_bg_label.setEditable_(False)
+            self.normal_text_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.normal_text_bg_label.setStringValue_("Text Background:")
+            self.normal_text_bg_label.setBezeled_(False)
+            self.normal_text_bg_label.setDrawsBackground_(False)
+            self.normal_text_bg_label.setEditable_(False)
             
             self.normal_text_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(250, y_pos - 5, 60, 30))
             self.normal_text_bg.setColor_(self._get_color("NormalTextBG", (0.35, 0.35, 0.35)))
             
             # Section: Text Settings
             y_pos -= 60
-            section3 = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
-            section3.setStringValue_("Text Settings")
-            section3.setBezeled_(False)
-            section3.setDrawsBackground_(False)
-            section3.setEditable_(False)
-            section3.setFont_(NSFont.boldSystemFontOfSize_(14))
+            self.section3_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section3_label.setStringValue_("Text Settings")
+            self.section3_label.setBezeled_(False)
+            self.section3_label.setDrawsBackground_(False)
+            self.section3_label.setEditable_(False)
+            self.section3_label.setFont_(NSFont.boldSystemFontOfSize_(14))
             
             # Default Font Size
             y_pos -= 40
-            font_size_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
-            font_size_label.setStringValue_("Default Font Size:")
-            font_size_label.setBezeled_(False)
-            font_size_label.setDrawsBackground_(False)
-            font_size_label.setEditable_(False)
+            self.font_size_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 200, 20))
+            self.font_size_label.setStringValue_("Default Font Size:")
+            self.font_size_label.setBezeled_(False)
+            self.font_size_label.setDrawsBackground_(False)
+            self.font_size_label.setEditable_(False)
             
             current_size = self.defaults.integerForKey_("DefaultFontSize")
             if current_size == 0:
@@ -195,50 +196,50 @@ class SettingsController(NSObject):
             
             # Buttons
             y_pos = 20
-            cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(350, y_pos, 100, 32))
-            cancel_button.setTitle_("Cancel")
-            cancel_button.setBezelStyle_(NSBezelStyleRounded)
-            cancel_button.setTarget_(self)
-            cancel_button.setAction_("cancel:")
+            self.cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(350, y_pos, 100, 32))
+            self.cancel_button.setTitle_("Cancel")
+            self.cancel_button.setBezelStyle_(NSBezelStyleRounded)
+            self.cancel_button.setTarget_(self)
+            self.cancel_button.setAction_("cancel:")
             
-            save_button = NSButton.alloc().initWithFrame_(NSMakeRect(460, y_pos, 120, 32))
-            save_button.setTitle_("Save & Apply")
-            save_button.setBezelStyle_(NSBezelStyleRounded)
-            save_button.setTarget_(self)
-            save_button.setAction_("saveSettings:")
-            save_button.setKeyEquivalent_("\\r")
+            self.save_button = NSButton.alloc().initWithFrame_(NSMakeRect(460, y_pos, 120, 32))
+            self.save_button.setTitle_("Save & Apply")
+            self.save_button.setBezelStyle_(NSBezelStyleRounded)
+            self.save_button.setTarget_(self)
+            self.save_button.setAction_("saveSettings:")
+            self.save_button.setKeyEquivalent_("\\r")
             
-            reset_button = NSButton.alloc().initWithFrame_(NSMakeRect(20, y_pos, 150, 32))
-            reset_button.setTitle_("Reset to Defaults")
-            reset_button.setBezelStyle_(NSBezelStyleRounded)
-            reset_button.setTarget_(self)
-            reset_button.setAction_("resetToDefaults:")
+            self.reset_button = NSButton.alloc().initWithFrame_(NSMakeRect(20, y_pos, 150, 32))
+            self.reset_button.setTitle_("Reset to Defaults")
+            self.reset_button.setBezelStyle_(NSBezelStyleRounded)
+            self.reset_button.setTarget_(self)
+            self.reset_button.setAction_("resetToDefaults:")
             
             # Add all to content view
-            content_view.addSubview_(title)
-            content_view.addSubview_(section1)
-            content_view.addSubview_(header_label)
-            content_view.addSubview_(self.protected_header_color)
-            content_view.addSubview_(window_bg_label)
-            content_view.addSubview_(self.protected_window_bg)
-            content_view.addSubview_(text_bg_label)
-            content_view.addSubview_(self.protected_text_bg)
-            content_view.addSubview_(section2)
-            content_view.addSubview_(normal_header_label)
-            content_view.addSubview_(self.normal_header_color)
-            content_view.addSubview_(normal_window_bg_label)
-            content_view.addSubview_(self.normal_window_bg)
-            content_view.addSubview_(normal_text_bg_label)
-            content_view.addSubview_(self.normal_text_bg)
-            content_view.addSubview_(section3)
-            content_view.addSubview_(font_size_label)
-            content_view.addSubview_(self.font_size_slider)
-            content_view.addSubview_(self.font_size_value)
-            content_view.addSubview_(cancel_button)
-            content_view.addSubview_(save_button)
-            content_view.addSubview_(reset_button)
+            self.settings_content_view.addSubview_(self.settings_title)
+            self.settings_content_view.addSubview_(self.section1_label)
+            self.settings_content_view.addSubview_(self.header_label)
+            self.settings_content_view.addSubview_(self.protected_header_color)
+            self.settings_content_view.addSubview_(self.window_bg_label)
+            self.settings_content_view.addSubview_(self.protected_window_bg)
+            self.settings_content_view.addSubview_(self.text_bg_label)
+            self.settings_content_view.addSubview_(self.protected_text_bg)
+            self.settings_content_view.addSubview_(self.section2_label)
+            self.settings_content_view.addSubview_(self.normal_header_label)
+            self.settings_content_view.addSubview_(self.normal_header_color)
+            self.settings_content_view.addSubview_(self.normal_window_bg_label)
+            self.settings_content_view.addSubview_(self.normal_window_bg)
+            self.settings_content_view.addSubview_(self.normal_text_bg_label)
+            self.settings_content_view.addSubview_(self.normal_text_bg)
+            self.settings_content_view.addSubview_(self.section3_label)
+            self.settings_content_view.addSubview_(self.font_size_label)
+            self.settings_content_view.addSubview_(self.font_size_slider)
+            self.settings_content_view.addSubview_(self.font_size_value)
+            self.settings_content_view.addSubview_(self.cancel_button)
+            self.settings_content_view.addSubview_(self.save_button)
+            self.settings_content_view.addSubview_(self.reset_button)
             
-            self.window.setContentView_(content_view)
+            self.window.setContentView_(self.settings_content_view)
             # Don't set delegate - will manage window lifecycle manually
             self.window.makeKeyAndOrderFront_(None)
             

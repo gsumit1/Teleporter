@@ -39,6 +39,7 @@ class ContentListController(NSObject):
         # Cache color objects to prevent memory issues
         self.cached_colors = {}
         self.table_data = []
+        self.manage_table_data = []  # Data for manage content table
         self.current_page = 0
         self.tabs_per_page = 5
         self.is_playing = False
@@ -68,6 +69,9 @@ class ContentListController(NSObject):
         """Show the content list window"""
         logger.info("=== OPENING BROWSE CONTENT WINDOW ===")
         try:
+            from Foundation import NSAutoreleasePool
+            pool = NSAutoreleasePool.alloc().init()
+            
             # Always recreate window to show latest content
             logger.info("Creating new Browse Content window...")
             # Create window
@@ -81,6 +85,7 @@ class ContentListController(NSObject):
                 NSBackingStoreBuffered,
                 False
             )
+            self.window.setReleasedWhenClosed_(False)  # Prevent premature release
             
             logger.info("Setting window properties...")
             self.window.setTitle_("Browse Content")
@@ -100,7 +105,7 @@ class ContentListController(NSObject):
             
             # Previous button
             self.prev_button = NSButton.alloc().initWithFrame_(NSMakeRect(20, 510, 80, 30))
-            self.prev_button.setTitle_("Previous")
+            self.prev_button.setTitle_("◀ Prev")
             self.prev_button.setBezelStyle_(NSBezelStyleRounded)
             self.prev_button.setTarget_(self)
             self.prev_button.setAction_("previousPage:")
@@ -108,7 +113,7 @@ class ContentListController(NSObject):
             
             # Next button
             self.next_button = NSButton.alloc().initWithFrame_(NSMakeRect(650, 510, 80, 30))
-            self.next_button.setTitle_("Next")
+            self.next_button.setTitle_("Next ▶")
             self.next_button.setBezelStyle_(NSBezelStyleRounded)
             self.next_button.setTarget_(self)
             self.next_button.setAction_("nextPage:")
@@ -153,24 +158,24 @@ class ContentListController(NSObject):
             
             logger.info("Creating timer controls...")
             # Timer controls row at bottom
-            timer_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 60, 50, 20))
-            timer_label.setStringValue_("Timer:")
-            timer_label.setBezeled_(False)
-            timer_label.setDrawsBackground_(False)
-            timer_label.setEditable_(False)
-            timer_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.timer_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 60, 50, 20))
+            self.timer_label.setStringValue_("Timer:")
+            self.timer_label.setBezeled_(False)
+            self.timer_label.setDrawsBackground_(False)
+            self.timer_label.setEditable_(False)
+            self.timer_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             self.timer_input = NSTextField.alloc().initWithFrame_(NSMakeRect(70, 61, 40, 22))
             self.timer_input.setPlaceholderString_("min")
             self.timer_input.setAlignment_(1)  # Center align
             self.timer_input.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
-            timer_set_button = NSButton.alloc().initWithFrame_(NSMakeRect(115, 58, 45, 32))
-            timer_set_button.setTitle_("Set")
-            timer_set_button.setBezelStyle_(NSBezelStyleRounded)
-            timer_set_button.setTarget_(self)
-            timer_set_button.setAction_("setTimer:")
-            timer_set_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.timer_set_button = NSButton.alloc().initWithFrame_(NSMakeRect(115, 58, 45, 32))
+            self.timer_set_button.setTitle_("Set")
+            self.timer_set_button.setBezelStyle_(NSBezelStyleRounded)
+            self.timer_set_button.setTarget_(self)
+            self.timer_set_button.setAction_("setTimer:")
+            self.timer_set_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Timer display label
             self.timer_display = NSTextField.alloc().initWithFrame_(NSMakeRect(165, 60, 80, 20))
@@ -211,20 +216,20 @@ class ContentListController(NSObject):
             self.play_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Reset button
-            reset_button = NSButton.alloc().initWithFrame_(NSMakeRect(85, 15, 60, 32))
-            reset_button.setTitle_("⏹")
-            reset_button.setBezelStyle_(NSBezelStyleRounded)
-            reset_button.setTarget_(self)
-            reset_button.setAction_("resetPosition:")
-            reset_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.reset_button = NSButton.alloc().initWithFrame_(NSMakeRect(85, 15, 60, 32))
+            self.reset_button.setTitle_("⏹")
+            self.reset_button.setBezelStyle_(NSBezelStyleRounded)
+            self.reset_button.setTarget_(self)
+            self.reset_button.setAction_("resetPosition:")
+            self.reset_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Speed label
-            speed_label = NSTextField.alloc().initWithFrame_(NSMakeRect(155, 20, 40, 20))
-            speed_label.setStringValue_("Spd:")
-            speed_label.setBezeled_(False)
-            speed_label.setDrawsBackground_(False)
-            speed_label.setEditable_(False)
-            speed_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.speed_label = NSTextField.alloc().initWithFrame_(NSMakeRect(155, 20, 40, 20))
+            self.speed_label.setStringValue_("Spd:")
+            self.speed_label.setBezeled_(False)
+            self.speed_label.setDrawsBackground_(False)
+            self.speed_label.setEditable_(False)
+            self.speed_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Speed slider
             self.speed_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(195, 18, 80, 25))
@@ -236,34 +241,34 @@ class ContentListController(NSObject):
             self.speed_slider.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Font size controls
-            font_label = NSTextField.alloc().initWithFrame_(NSMakeRect(285, 20, 35, 20))
-            font_label.setStringValue_("Font:")
-            font_label.setBezeled_(False)
-            font_label.setDrawsBackground_(False)
-            font_label.setEditable_(False)
-            font_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.font_label = NSTextField.alloc().initWithFrame_(NSMakeRect(285, 20, 35, 20))
+            self.font_label.setStringValue_("Font:")
+            self.font_label.setBezeled_(False)
+            self.font_label.setDrawsBackground_(False)
+            self.font_label.setEditable_(False)
+            self.font_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
-            font_smaller = NSButton.alloc().initWithFrame_(NSMakeRect(320, 15, 35, 32))
-            font_smaller.setTitle_("A-")
-            font_smaller.setBezelStyle_(NSBezelStyleRounded)
-            font_smaller.setTarget_(self)
-            font_smaller.setAction_("decreaseFontSize:")
-            font_smaller.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.font_smaller = NSButton.alloc().initWithFrame_(NSMakeRect(320, 15, 35, 32))
+            self.font_smaller.setTitle_("A-")
+            self.font_smaller.setBezelStyle_(NSBezelStyleRounded)
+            self.font_smaller.setTarget_(self)
+            self.font_smaller.setAction_("decreaseFontSize:")
+            self.font_smaller.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
-            font_larger = NSButton.alloc().initWithFrame_(NSMakeRect(360, 15, 35, 32))
-            font_larger.setTitle_("A+")
-            font_larger.setBezelStyle_(NSBezelStyleRounded)
-            font_larger.setTarget_(self)
-            font_larger.setAction_("increaseFontSize:")
-            font_larger.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.font_larger = NSButton.alloc().initWithFrame_(NSMakeRect(360, 15, 35, 32))
+            self.font_larger.setTitle_("A+")
+            self.font_larger.setBezelStyle_(NSBezelStyleRounded)
+            self.font_larger.setTarget_(self)
+            self.font_larger.setAction_("increaseFontSize:")
+            self.font_larger.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Transparency controls
-            transparency_label = NSTextField.alloc().initWithFrame_(NSMakeRect(405, 20, 40, 20))
-            transparency_label.setStringValue_("Alpha:")
-            transparency_label.setBezeled_(False)
-            transparency_label.setDrawsBackground_(False)
-            transparency_label.setEditable_(False)
-            transparency_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.transparency_label = NSTextField.alloc().initWithFrame_(NSMakeRect(405, 20, 40, 20))
+            self.transparency_label.setStringValue_("Alpha:")
+            self.transparency_label.setBezeled_(False)
+            self.transparency_label.setDrawsBackground_(False)
+            self.transparency_label.setEditable_(False)
+            self.transparency_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             self.transparency_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(445, 18, 70, 25))
             self.transparency_slider.setMinValue_(0.3)  # Min 30% opacity
@@ -275,38 +280,44 @@ class ContentListController(NSObject):
             
             # Presentation Mode toggle button (after Alpha)
             self.presentation_button = NSButton.alloc().initWithFrame_(NSMakeRect(525, 15, 50, 32))
-            self.presentation_button.setTitle_("📊")
-            self.presentation_button.setFont_(NSFont.systemFontOfSize_(20))
+            self.presentation_button.setTitle_("□")
+            self.presentation_button.setFont_(NSFont.systemFontOfSize_(16))
             self.presentation_button.setBezelStyle_(NSBezelStyleRounded)
+            self.presentation_button.setAlignment_(1)  # Center align
+            self.presentation_button.cell().setAlignment_(1)  # Center align cell
+            self.presentation_button.setImagePosition_(0)  # NSNoImage - text only, centered
             self.presentation_button.setTarget_(self)
             self.presentation_button.setAction_("togglePresentationMode:")
             self.presentation_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Mirror Mode toggle button (after Presentation)
             self.mirror_button = NSButton.alloc().initWithFrame_(NSMakeRect(585, 15, 50, 32))
-            self.mirror_button.setTitle_("🔄")
-            self.mirror_button.setFont_(NSFont.systemFontOfSize_(20))
+            self.mirror_button.setTitle_("⟷")
+            self.mirror_button.setFont_(NSFont.systemFontOfSize_(18))
             self.mirror_button.setBezelStyle_(NSBezelStyleRounded)
+            self.mirror_button.setAlignment_(1)  # Center align
+            self.mirror_button.cell().setAlignment_(1)  # Center align cell
+            self.mirror_button.setImagePosition_(0)  # NSNoImage - text only, centered
             self.mirror_button.setTarget_(self)
             self.mirror_button.setAction_("toggleMirrorMode:")
             self.mirror_button.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             # Refresh button (top right corner)
-            refresh_button = NSButton.alloc().initWithFrame_(NSMakeRect(645, 15, 50, 32))
-            refresh_button.setTitle_("↻")
-            refresh_button.setBezelStyle_(NSBezelStyleRounded)
-            refresh_button.setTarget_(self)
-            refresh_button.setAction_("refreshList:")
-            refresh_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            self.refresh_button = NSButton.alloc().initWithFrame_(NSMakeRect(645, 15, 50, 32))
+            self.refresh_button.setTitle_("↻")
+            self.refresh_button.setBezelStyle_(NSBezelStyleRounded)
+            self.refresh_button.setTarget_(self)
+            self.refresh_button.setAction_("refreshList:")
+            self.refresh_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             logger.info("Creating mode toggle buttons (row 2)...")
             # Focus Bar controls (row 2, right side)
-            focus_toggle_label = NSTextField.alloc().initWithFrame_(NSMakeRect(585, 60, 45, 20))
-            focus_toggle_label.setStringValue_("Focus:")
-            focus_toggle_label.setBezeled_(False)
-            focus_toggle_label.setDrawsBackground_(False)
-            focus_toggle_label.setEditable_(False)
-            focus_toggle_label.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
+            self.focus_toggle_label = NSTextField.alloc().initWithFrame_(NSMakeRect(585, 60, 45, 20))
+            self.focus_toggle_label.setStringValue_("Focus:")
+            self.focus_toggle_label.setBezeled_(False)
+            self.focus_toggle_label.setDrawsBackground_(False)
+            self.focus_toggle_label.setEditable_(False)
+            self.focus_toggle_label.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             self.focus_toggle_button = NSButton.alloc().initWithFrame_(NSMakeRect(630, 58, 50, 32))
             self.focus_toggle_button.setTitle_("OFF")
@@ -316,12 +327,12 @@ class ContentListController(NSObject):
             self.focus_toggle_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMaxYMargin)
             
             # Focus bar width slider (row 2, after progress bar)
-            focus_width_label = NSTextField.alloc().initWithFrame_(NSMakeRect(460, 60, 35, 20))
-            focus_width_label.setStringValue_("Size:")
-            focus_width_label.setBezeled_(False)
-            focus_width_label.setDrawsBackground_(False)
-            focus_width_label.setEditable_(False)
-            focus_width_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
+            self.focus_width_label = NSTextField.alloc().initWithFrame_(NSMakeRect(460, 60, 35, 20))
+            self.focus_width_label.setStringValue_("Size:")
+            self.focus_width_label.setBezeled_(False)
+            self.focus_width_label.setDrawsBackground_(False)
+            self.focus_width_label.setEditable_(False)
+            self.focus_width_label.setAutoresizingMask_(NSViewMaxXMargin | NSViewMaxYMargin)
             
             self.focus_width_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(495, 58, 80, 25))
             self.focus_width_slider.setMinValue_(50)  # Min 50px focus height
@@ -338,30 +349,30 @@ class ContentListController(NSObject):
             self.content_view.addSubview_(self.next_button)
             self.content_view.addSubview_(self.content_scroll)
             # Timer controls
-            self.content_view.addSubview_(timer_label)
+            self.content_view.addSubview_(self.timer_label)
             self.content_view.addSubview_(self.timer_input)
-            self.content_view.addSubview_(timer_set_button)
+            self.content_view.addSubview_(self.timer_set_button)
             self.content_view.addSubview_(self.timer_display)
             self.content_view.addSubview_(self.progress_container)
             # Teleprompter controls
             self.content_view.addSubview_(self.play_button)
-            self.content_view.addSubview_(reset_button)
-            self.content_view.addSubview_(speed_label)
+            self.content_view.addSubview_(self.reset_button)
+            self.content_view.addSubview_(self.speed_label)
             self.content_view.addSubview_(self.speed_slider)
-            self.content_view.addSubview_(font_label)
-            self.content_view.addSubview_(font_smaller)
-            self.content_view.addSubview_(font_larger)
-            self.content_view.addSubview_(transparency_label)
+            self.content_view.addSubview_(self.font_label)
+            self.content_view.addSubview_(self.font_smaller)
+            self.content_view.addSubview_(self.font_larger)
+            self.content_view.addSubview_(self.transparency_label)
             self.content_view.addSubview_(self.transparency_slider)
             # Focus bar controls
-            self.content_view.addSubview_(focus_toggle_label)
+            self.content_view.addSubview_(self.focus_toggle_label)
             self.content_view.addSubview_(self.focus_toggle_button)
-            self.content_view.addSubview_(focus_width_label)
+            self.content_view.addSubview_(self.focus_width_label)
             self.content_view.addSubview_(self.focus_width_slider)
             # Action buttons
             self.content_view.addSubview_(self.presentation_button)
             self.content_view.addSubview_(self.mirror_button)
-            self.content_view.addSubview_(refresh_button)
+            self.content_view.addSubview_(self.refresh_button)
             
             logger.info("Setting window content view...")
             self.window.setContentView_(self.content_view)
@@ -386,6 +397,8 @@ class ContentListController(NSObject):
             logger.info("Showing window...")
             self.window.makeKeyAndOrderFront_(None)
             logger.info("✓ Browse Content window created and displayed")
+            
+            del pool  # Release the autorelease pool
             
         except Exception as e:
             logger.error("ERROR creating Browse Content window: %s" % str(e))
@@ -539,6 +552,8 @@ class ContentListController(NSObject):
         logger.info("Opening Add Content window from Browse Content")
         try:
             from datetime import datetime
+            from Foundation import NSAutoreleasePool
+            pool = NSAutoreleasePool.alloc().init()
             
             # Create input window if it doesn't exist
             if not hasattr(self, 'input_window') or self.input_window is None:
@@ -556,15 +571,16 @@ class ContentListController(NSObject):
                 
                 self.input_window.setTitle_("Add New Content")
                 self.input_window.setLevel_(NSFloatingWindowLevel)
+                self.input_window.setReleasedWhenClosed_(False)
                 
-                content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 520, 420))
+                self.input_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 520, 420))
                 
-                # ID label and field
-                id_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 370, 60, 20))
-                id_label.setStringValue_("ID")
-                id_label.setBezeled_(False)
-                id_label.setDrawsBackground_(False)
-                id_label.setEditable_(False)
+                # ID label and field - store as instance variables
+                self.input_id_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 370, 60, 20))
+                self.input_id_label.setStringValue_("ID")
+                self.input_id_label.setBezeled_(False)
+                self.input_id_label.setDrawsBackground_(False)
+                self.input_id_label.setEditable_(False)
                 
                 self.id_field = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 345, 460, 22))
                 self.id_field.setEditable_(False)
@@ -573,11 +589,11 @@ class ContentListController(NSObject):
                 self.id_field.setTextColor_(NSColor.grayColor())
                 
                 # Timestamp label and field
-                timestamp_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 315, 100, 20))
-                timestamp_label.setStringValue_("Timestamp")
-                timestamp_label.setBezeled_(False)
-                timestamp_label.setDrawsBackground_(False)
-                timestamp_label.setEditable_(False)
+                self.input_timestamp_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 315, 100, 20))
+                self.input_timestamp_label.setStringValue_("Timestamp")
+                self.input_timestamp_label.setBezeled_(False)
+                self.input_timestamp_label.setDrawsBackground_(False)
+                self.input_timestamp_label.setEditable_(False)
                 
                 self.timestamp_field = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 290, 460, 22))
                 self.timestamp_field.setEditable_(False)
@@ -586,59 +602,66 @@ class ContentListController(NSObject):
                 self.timestamp_field.setTextColor_(NSColor.grayColor())
                 
                 # Title label and field
-                title_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 250, 60, 20))
-                title_label.setStringValue_("Title")
-                title_label.setBezeled_(False)
-                title_label.setDrawsBackground_(False)
-                title_label.setEditable_(False)
+                self.input_title_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 250, 60, 20))
+                self.input_title_label.setStringValue_("Title")
+                self.input_title_label.setBezeled_(False)
+                self.input_title_label.setDrawsBackground_(False)
+                self.input_title_label.setEditable_(False)
                 
                 self.title_input_field = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 215, 460, 28))
                 self.title_input_field.setPlaceholderString_("Enter a descriptive title...")
                 self.title_input_field.setFont_(NSFont.systemFontOfSize_(14))
+                self.title_input_field.setEditable_(True)
+                self.title_input_field.setSelectable_(True)
                 
                 # Content label
-                content_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 175, 100, 20))
-                content_label.setStringValue_("Content")
-                content_label.setBezeled_(False)
-                content_label.setDrawsBackground_(False)
-                content_label.setEditable_(False)
+                self.input_content_label = NSTextField.alloc().initWithFrame_(NSMakeRect(30, 175, 100, 20))
+                self.input_content_label.setStringValue_("Content")
+                self.input_content_label.setBezeled_(False)
+                self.input_content_label.setDrawsBackground_(False)
+                self.input_content_label.setEditable_(False)
                 
                 # Content input field
-                scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(30, 70, 460, 100))
+                self.input_scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(30, 70, 460, 100))
                 self.content_input_field = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 460, 100))
                 self.content_input_field.setFont_(NSFont.systemFontOfSize_(14))
-                scroll_view.setDocumentView_(self.content_input_field)
-                scroll_view.setHasVerticalScroller_(True)
-                scroll_view.setBorderType_(NSTextFieldSquareBezel)
+                self.content_input_field.setEditable_(True)
+                self.content_input_field.setSelectable_(True)
+                self.content_input_field.setRichText_(False)
+                self.content_input_field.setAllowsUndo_(True)
+                self.content_input_field.setImportsGraphics_(False)
+                self.input_scroll_view.setDocumentView_(self.content_input_field)
+                self.input_scroll_view.setHasVerticalScroller_(True)
+                self.input_scroll_view.setBorderType_(NSTextFieldSquareBezel)
                 
                 # Cancel button
-                cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(30, 20, 100, 32))
-                cancel_button.setTitle_("Cancel")
-                cancel_button.setBezelStyle_(NSBezelStyleRounded)
-                cancel_button.setTarget_(self)
-                cancel_button.setAction_("cancelInput:")
+                self.input_cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(30, 20, 100, 32))
+                self.input_cancel_button.setTitle_("Cancel")
+                self.input_cancel_button.setBezelStyle_(NSBezelStyleRounded)
+                self.input_cancel_button.setTarget_(self)
+                self.input_cancel_button.setAction_("cancelInput:")
                 
                 # Save button
-                save_button = NSButton.alloc().initWithFrame_(NSMakeRect(390, 20, 100, 32))
-                save_button.setTitle_("Save")
-                save_button.setBezelStyle_(NSBezelStyleRounded)
-                save_button.setTarget_(self)
-                save_button.setAction_("saveInput:")
-                save_button.setKeyEquivalent_("\\r")
+                self.input_save_button = NSButton.alloc().initWithFrame_(NSMakeRect(390, 20, 100, 32))
+                self.input_save_button.setTitle_("Save")
+                self.input_save_button.setBezelStyle_(NSBezelStyleRounded)
+                self.input_save_button.setTarget_(self)
+                self.input_save_button.setAction_("saveInput:")
+                self.input_save_button.setKeyEquivalent_("\r")
                 
                 # Add all to content view
-                content_view.addSubview_(id_label)
-                content_view.addSubview_(self.id_field)
-                content_view.addSubview_(timestamp_label)
-                content_view.addSubview_(self.timestamp_field)
-                content_view.addSubview_(title_label)
-                content_view.addSubview_(self.title_input_field)
-                content_view.addSubview_(content_label)
-                content_view.addSubview_(scroll_view)
-                content_view.addSubview_(cancel_button)
-                content_view.addSubview_(save_button)
+                self.input_content_view.addSubview_(self.input_id_label)
+                self.input_content_view.addSubview_(self.id_field)
+                self.input_content_view.addSubview_(self.input_timestamp_label)
+                self.input_content_view.addSubview_(self.timestamp_field)
+                self.input_content_view.addSubview_(self.input_title_label)
+                self.input_content_view.addSubview_(self.title_input_field)
+                self.input_content_view.addSubview_(self.input_content_label)
+                self.input_content_view.addSubview_(self.input_scroll_view)
+                self.input_content_view.addSubview_(self.input_cancel_button)
+                self.input_content_view.addSubview_(self.input_save_button)
                 
-                self.input_window.setContentView_(content_view)
+                self.input_window.setContentView_(self.input_content_view)
             
             # Update auto-generated fields
             next_id = len(self.table_data) + 1
@@ -651,6 +674,8 @@ class ContentListController(NSObject):
             
             self.input_window.makeKeyAndOrderFront_(None)
             self.input_window.makeFirstResponder_(self.title_input_field)
+            
+            del pool
             
         except Exception as e:
             logger.error("Error opening Add Content window: %s" % str(e))
@@ -711,10 +736,11 @@ class ContentListController(NSObject):
             self.window = None  # Force recreation on next open
     
     def showManageContent_(self, sender):
-        """Show the manage content window with table view for editing/deleting entries"""
+        """Show the manage content window with a simple list view for editing/deleting entries"""
         logger.info("=== OPENING MANAGE CONTENT WINDOW ===")
         try:
-            from AppKit import NSTableView, NSTableColumn, NSScrollView, NSTableViewRowSizeStyleMedium
+            from Foundation import NSAutoreleasePool
+            pool = NSAutoreleasePool.alloc().init()
             
             # Create window
             frame = NSMakeRect(100, 100, 900, 600)
@@ -726,95 +752,88 @@ class ContentListController(NSObject):
             
             self.manage_window.setTitle_("Manage Content")
             self.manage_window.setLevel_(NSNormalWindowLevel)
+            self.manage_window.setReleasedWhenClosed_(False)  # Prevent premature release
             
             # Create content view
-            content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 900, 600))
+            self.manage_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 900, 600))
             
-            # Create table view
-            scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(20, 60, 860, 520))
-            scroll_view.setHasVerticalScroller_(True)
-            scroll_view.setHasHorizontalScroller_(True)
-            scroll_view.setBorderType_(NSTextFieldSquareBezel)
-            scroll_view.setAutoresizingMask_(NSViewWidthSizable | NSViewHeightSizable)
+            # Create a text view to display the list (simpler than NSTableView)
+            self.manage_scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(20, 100, 860, 480))
+            self.manage_scroll_view.setHasVerticalScroller_(True)
+            self.manage_scroll_view.setBorderType_(NSTextFieldSquareBezel)
+            self.manage_scroll_view.setAutoresizingMask_(NSViewWidthSizable | NSViewHeightSizable)
             
-            self.manage_table = NSTableView.alloc().initWithFrame_(NSMakeRect(0, 0, 860, 520))
-            self.manage_table.setRowSizeStyle_(NSTableViewRowSizeStyleMedium)
-            self.manage_table.setUsesAlternatingRowBackgroundColors_(True)
+            self.manage_list_text = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 860, 480))
+            self.manage_list_text.setFont_(NSFont.monospacedSystemFontOfSize_weight_(12, 0.0))
+            self.manage_list_text.setEditable_(False)
+            self.manage_list_text.setSelectable_(True)
+            self.manage_scroll_view.setDocumentView_(self.manage_list_text)
             
-            # Create columns
-            id_column = NSTableColumn.alloc().initWithIdentifier_("id")
-            id_column.setTitle_("ID")
-            id_column.setWidth_(50)
-            id_column.setEditable_(False)
-            self.manage_table.addTableColumn_(id_column)
+            # ID input field for selection
+            self.manage_id_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 60, 80, 24))
+            self.manage_id_label.setStringValue_("Entry ID:")
+            self.manage_id_label.setBezeled_(False)
+            self.manage_id_label.setDrawsBackground_(False)
+            self.manage_id_label.setEditable_(False)
             
-            timestamp_column = NSTableColumn.alloc().initWithIdentifier_("timestamp")
-            timestamp_column.setTitle_("Timestamp")
-            timestamp_column.setWidth_(150)
-            timestamp_column.setEditable_(False)
-            self.manage_table.addTableColumn_(timestamp_column)
-            
-            title_column = NSTableColumn.alloc().initWithIdentifier_("title")
-            title_column.setTitle_("Title")
-            title_column.setWidth_(250)
-            title_column.setEditable_(True)
-            self.manage_table.addTableColumn_(title_column)
-            
-            content_column = NSTableColumn.alloc().initWithIdentifier_("content")
-            content_column.setTitle_("Content Preview")
-            content_column.setWidth_(390)
-            content_column.setEditable_(False)
-            self.manage_table.addTableColumn_(content_column)
-            
-            # Set table data source and delegate
-            self.manage_table.setDataSource_(self)
-            self.manage_table.setDelegate_(self)
-            
-            scroll_view.setDocumentView_(self.manage_table)
+            self.manage_id_input = NSTextField.alloc().initWithFrame_(NSMakeRect(100, 60, 60, 24))
+            self.manage_id_input.setPlaceholderString_("ID")
             
             # Control buttons
-            edit_button = NSButton.alloc().initWithFrame_(NSMakeRect(20, 15, 100, 32))
-            edit_button.setTitle_("Edit Selected")
-            edit_button.setBezelStyle_(NSBezelStyleRounded)
-            edit_button.setTarget_(self)
-            edit_button.setAction_("editSelectedEntry:")
+            self.manage_edit_button = NSButton.alloc().initWithFrame_(NSMakeRect(170, 55, 100, 32))
+            self.manage_edit_button.setTitle_("Edit")
+            self.manage_edit_button.setBezelStyle_(NSBezelStyleRounded)
+            self.manage_edit_button.setTarget_(self)
+            self.manage_edit_button.setAction_("editEntryById:")
             
-            delete_button = NSButton.alloc().initWithFrame_(NSMakeRect(130, 15, 120, 32))
-            delete_button.setTitle_("Delete Selected")
-            delete_button.setBezelStyle_(NSBezelStyleRounded)
-            delete_button.setTarget_(self)
-            delete_button.setAction_("deleteSelectedEntry:")
+            self.manage_delete_button = NSButton.alloc().initWithFrame_(NSMakeRect(280, 55, 100, 32))
+            self.manage_delete_button.setTitle_("Delete")
+            self.manage_delete_button.setBezelStyle_(NSBezelStyleRounded)
+            self.manage_delete_button.setTarget_(self)
+            self.manage_delete_button.setAction_("deleteEntryById:")
             
-            refresh_manage_button = NSButton.alloc().initWithFrame_(NSMakeRect(260, 15, 80, 32))
-            refresh_manage_button.setTitle_("Refresh")
-            refresh_manage_button.setBezelStyle_(NSBezelStyleRounded)
-            refresh_manage_button.setTarget_(self)
-            refresh_manage_button.setAction_("refreshManageList:")
+            self.manage_refresh_button = NSButton.alloc().initWithFrame_(NSMakeRect(390, 55, 80, 32))
+            self.manage_refresh_button.setTitle_("Refresh")
+            self.manage_refresh_button.setBezelStyle_(NSBezelStyleRounded)
+            self.manage_refresh_button.setTarget_(self)
+            self.manage_refresh_button.setAction_("refreshManageList:")
             
-            close_button = NSButton.alloc().initWithFrame_(NSMakeRect(800, 15, 80, 32))
-            close_button.setTitle_("Close")
-            close_button.setBezelStyle_(NSBezelStyleRounded)
-            close_button.setTarget_(self)
-            close_button.setAction_("closeManageWindow:")
+            self.manage_close_button = NSButton.alloc().initWithFrame_(NSMakeRect(800, 55, 80, 32))
+            self.manage_close_button.setTitle_("Close")
+            self.manage_close_button.setBezelStyle_(NSBezelStyleRounded)
+            self.manage_close_button.setTarget_(self)
+            self.manage_close_button.setAction_("closeManageWindow:")
+            
+            # Add instruction label
+            self.manage_instruction = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 15, 600, 30))
+            self.manage_instruction.setStringValue_("Enter the ID number from the list above, then click Edit or Delete")
+            self.manage_instruction.setBezeled_(False)
+            self.manage_instruction.setDrawsBackground_(False)
+            self.manage_instruction.setEditable_(False)
+            self.manage_instruction.setTextColor_(NSColor.secondaryLabelColor())
             
             # Add to content view
-            content_view.addSubview_(scroll_view)
-            content_view.addSubview_(edit_button)
-            content_view.addSubview_(delete_button)
-            content_view.addSubview_(refresh_manage_button)
-            content_view.addSubview_(close_button)
+            self.manage_content_view.addSubview_(self.manage_scroll_view)
+            self.manage_content_view.addSubview_(self.manage_id_label)
+            self.manage_content_view.addSubview_(self.manage_id_input)
+            self.manage_content_view.addSubview_(self.manage_edit_button)
+            self.manage_content_view.addSubview_(self.manage_delete_button)
+            self.manage_content_view.addSubview_(self.manage_refresh_button)
+            self.manage_content_view.addSubview_(self.manage_close_button)
+            self.manage_content_view.addSubview_(self.manage_instruction)
             
-            self.manage_window.setContentView_(content_view)
+            self.manage_window.setContentView_(self.manage_content_view)
             
-            # Load data
-            self.manage_table_data = self.main_controller.content_manager.get_all_content()
-            self.manage_table.reloadData()
+            # Load and display data
+            self.refreshManageList_(None)
             
             # Apply protection state
             self.update_manage_window_protection()
             
             self.manage_window.makeKeyAndOrderFront_(None)
             logger.info("✓ Manage Content window created and displayed")
+            
+            del pool  # Release the autorelease pool
             
         except Exception as e:
             logger.error("ERROR creating Manage Content window: %s" % str(e))
@@ -844,128 +863,9 @@ class ContentListController(NSObject):
             window_color = self._get_cached_color('n_manage_window', window_r, window_g, window_b, NORMAL_WINDOW_BG[3])
             self.manage_window.setBackgroundColor_(window_color)
     
-    # NSTableView DataSource Methods
-    def numberOfRowsInTableView_(self, tableView):
-        """Return number of rows in table"""
-        if hasattr(self, 'manage_table_data'):
-            return len(self.manage_table_data)
-        return 0
-    
-    def tableView_objectValueForTableColumn_row_(self, tableView, tableColumn, row):
-        """Return value for specific cell"""
-        if not hasattr(self, 'manage_table_data') or row >= len(self.manage_table_data):
-            return ""
-        
-        item = self.manage_table_data[row]
-        identifier = tableColumn.identifier()
-        
-        if identifier == "id":
-            return str(item['id'])
-        elif identifier == "timestamp":
-            return item['timestamp']
-        elif identifier == "title":
-            return item['title']
-        elif identifier == "content":
-            # Show preview (first 100 chars)
-            content = item['content']
-            return content[:100] + "..." if len(content) > 100 else content
-        
-        return ""
-    
-    def tableView_setObjectValue_forTableColumn_row_(self, tableView, value, tableColumn, row):
-        """Handle cell edit"""
-        if not hasattr(self, 'manage_table_data') or row >= len(self.manage_table_data):
-            return
-        
-        item = self.manage_table_data[row]
-        identifier = tableColumn.identifier()
-        
-        if identifier == "title":
-            # Update title in database
-            self.main_controller.content_manager.update_content(item['id'], value, item['content'])
-            item['title'] = value
-            logger.info("Updated title for ID %d" % item['id'])
-    
-    def editSelectedEntry_(self, sender):
-        """Edit the selected entry in a popup"""
-        row = self.manage_table.selectedRow()
-        if row < 0:
-            logger.warning("No row selected")
-            return
-        
-        item = self.manage_table_data[row]
-        
-        # Create edit window
-        from AppKit import NSTextView, NSScrollView
-        
-        edit_window = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
-            NSMakeRect(200, 200, 600, 500),
-            NSTitledWindowMask | NSClosableWindowMask,
-            NSBackingStoreBuffered,
-            False
-        )
-        edit_window.setTitle_("Edit Content - ID %d" % item['id'])
-        
-        content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))
-        
-        # Title field
-        title_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 450, 60, 20))
-        title_label.setStringValue_("Title:")
-        title_label.setBezeled_(False)
-        title_label.setDrawsBackground_(False)
-        title_label.setEditable_(False)
-        
-        self.edit_title_field = NSTextField.alloc().initWithFrame_(NSMakeRect(80, 448, 500, 24))
-        self.edit_title_field.setStringValue_(item['title'])
-        
-        # Content field
-        content_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 410, 80, 20))
-        content_label.setStringValue_("Content:")
-        content_label.setBezeled_(False)
-        content_label.setDrawsBackground_(False)
-        content_label.setEditable_(False)
-        
-        scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(20, 60, 560, 340))
-        scroll_view.setHasVerticalScroller_(True)
-        scroll_view.setBorderType_(NSTextFieldSquareBezel)
-        
-        self.edit_content_field = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 560, 340))
-        self.edit_content_field.setString_(item['content'])
-        self.edit_content_field.setFont_(NSFont.systemFontOfSize_(14))
-        scroll_view.setDocumentView_(self.edit_content_field)
-        
-        # Buttons
-        cancel_btn = NSButton.alloc().initWithFrame_(NSMakeRect(380, 15, 100, 32))
-        cancel_btn.setTitle_("Cancel")
-        cancel_btn.setBezelStyle_(NSBezelStyleRounded)
-        cancel_btn.setTarget_(self)
-        cancel_btn.setAction_("closeEditWindow:")
-        
-        save_btn = NSButton.alloc().initWithFrame_(NSMakeRect(490, 15, 90, 32))
-        save_btn.setTitle_("Save")
-        save_btn.setBezelStyle_(NSBezelStyleRounded)
-        save_btn.setTarget_(self)
-        save_btn.setAction_("saveEditedEntry:")
-        
-        # Add all to view
-        content_view.addSubview_(title_label)
-        content_view.addSubview_(self.edit_title_field)
-        content_view.addSubview_(content_label)
-        content_view.addSubview_(scroll_view)
-        content_view.addSubview_(cancel_btn)
-        content_view.addSubview_(save_btn)
-        
-        edit_window.setContentView_(content_view)
-        
-        # Store for later use
-        self.current_edit_window = edit_window
-        self.current_edit_id = item['id']
-        
-        edit_window.makeKeyAndOrderFront_(None)
-    
     def closeEditWindow_(self, sender):
         """Close edit window without saving"""
-        if hasattr(self, 'current_edit_window'):
+        if hasattr(self, 'current_edit_window') and self.current_edit_window:
             self.current_edit_window.close()
     
     def saveEditedEntry_(self, sender):
@@ -979,47 +879,166 @@ class ContentListController(NSObject):
         # Update in database
         self.main_controller.content_manager.update_content(self.current_edit_id, new_title, new_content)
         
-        # Refresh table
+        # Refresh list
         self.refreshManageList_(None)
         
         # Close edit window
-        self.current_edit_window.close()
+        if hasattr(self, 'current_edit_window') and self.current_edit_window:
+            self.current_edit_window.close()
         
         logger.info("Saved changes for ID %d" % self.current_edit_id)
     
-    def deleteSelectedEntry_(self, sender):
-        """Delete the selected entry"""
-        row = self.manage_table.selectedRow()
-        if row < 0:
-            logger.warning("No row selected")
+    def refreshManageList_(self, sender):
+        """Refresh the manage content list"""
+        self.manage_table_data = self.main_controller.content_manager.get_all_content()
+        
+        # Build text display
+        if not self.manage_table_data:
+            display_text = "No content entries found.\n\nUse 'Add Content' to create new entries."
+        else:
+            lines = ["ID    | Timestamp           | Title                          | Content Preview"]
+            lines.append("-" * 100)
+            for item in self.manage_table_data:
+                content_preview = (item.get('content', '') or '')[:50].replace('\n', ' ')
+                if len(item.get('content', '') or '') > 50:
+                    content_preview += "..."
+                title = (item.get('title', '') or '')[:30]
+                timestamp = (item.get('timestamp', '') or '')[:19]
+                lines.append(f"{item['id']:<5} | {timestamp:<19} | {title:<30} | {content_preview}")
+            display_text = "\n".join(lines)
+        
+        if hasattr(self, 'manage_list_text') and self.manage_list_text:
+            self.manage_list_text.setString_(display_text)
+        logger.info("Manage list refreshed with %d items" % len(self.manage_table_data))
+    
+    def editEntryById_(self, sender):
+        """Edit entry by ID from input field"""
+        try:
+            entry_id = int(self.manage_id_input.stringValue())
+        except ValueError:
+            self._showAlert_message_("Invalid ID", "Please enter a valid numeric ID")
             return
         
-        item = self.manage_table_data[row]
+        # Find the item
+        item = None
+        for i in self.manage_table_data:
+            if i['id'] == entry_id:
+                item = i
+                break
+        
+        if not item:
+            self._showAlert_message_("Not Found", f"No entry found with ID {entry_id}")
+            return
+        
+        # Open edit window (reusing existing method logic)
+        self._openEditWindow_(item)
+    
+    def deleteEntryById_(self, sender):
+        """Delete entry by ID from input field"""
+        try:
+            entry_id = int(self.manage_id_input.stringValue())
+        except ValueError:
+            self._showAlert_message_("Invalid ID", "Please enter a valid numeric ID")
+            return
+        
+        # Find the item
+        item = None
+        for i in self.manage_table_data:
+            if i['id'] == entry_id:
+                item = i
+                break
+        
+        if not item:
+            self._showAlert_message_("Not Found", f"No entry found with ID {entry_id}")
+            return
         
         # Confirm deletion
         from AppKit import NSAlert, NSAlertFirstButtonReturn
         alert = NSAlert.alloc().init()
         alert.setMessageText_("Delete Content?")
-        alert.setInformativeText_("Are you sure you want to delete '%s'? This cannot be undone." % item['title'])
+        alert.setInformativeText_(f"Are you sure you want to delete '{item['title']}'? This cannot be undone.")
         alert.addButtonWithTitle_("Delete")
         alert.addButtonWithTitle_("Cancel")
         
         response = alert.runModal()
         
         if response == NSAlertFirstButtonReturn:
-            # Delete from database
-            self.main_controller.content_manager.delete_content(item['id'])
-            logger.info("Deleted content ID %d" % item['id'])
-            
-            # Refresh table
+            self.main_controller.content_manager.delete_content(entry_id)
+            logger.info("Deleted content ID %d" % entry_id)
             self.refreshManageList_(None)
     
-    def refreshManageList_(self, sender):
-        """Refresh the manage content table"""
-        if hasattr(self, 'manage_table_data'):
-            self.manage_table_data = self.main_controller.content_manager.get_all_content()
-            self.manage_table.reloadData()
-            logger.info("Manage table refreshed with %d items" % len(self.manage_table_data))
+    def _showAlert_message_(self, title, message):
+        """Show a simple alert"""
+        from AppKit import NSAlert
+        alert = NSAlert.alloc().init()
+        alert.setMessageText_(title)
+        alert.setInformativeText_(message)
+        alert.addButtonWithTitle_("OK")
+        alert.runModal()
+    
+    def _openEditWindow_(self, item):
+        """Open edit window for an item"""
+        self.current_edit_window = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+            NSMakeRect(200, 200, 600, 500),
+            NSTitledWindowMask | NSClosableWindowMask,
+            NSBackingStoreBuffered,
+            False
+        )
+        self.current_edit_window.setTitle_("Edit Content - ID %d" % item['id'])
+        
+        self.edit_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))
+        
+        # Title field
+        self.edit_title_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 450, 60, 20))
+        self.edit_title_label.setStringValue_("Title:")
+        self.edit_title_label.setBezeled_(False)
+        self.edit_title_label.setDrawsBackground_(False)
+        self.edit_title_label.setEditable_(False)
+        
+        self.edit_title_field = NSTextField.alloc().initWithFrame_(NSMakeRect(80, 448, 500, 24))
+        self.edit_title_field.setStringValue_(item['title'] or "")
+        
+        # Content field
+        self.edit_content_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 410, 80, 20))
+        self.edit_content_label.setStringValue_("Content:")
+        self.edit_content_label.setBezeled_(False)
+        self.edit_content_label.setDrawsBackground_(False)
+        self.edit_content_label.setEditable_(False)
+        
+        self.edit_scroll_view = NSScrollView.alloc().initWithFrame_(NSMakeRect(20, 60, 560, 340))
+        self.edit_scroll_view.setHasVerticalScroller_(True)
+        self.edit_scroll_view.setBorderType_(NSTextFieldSquareBezel)
+        
+        self.edit_content_field = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, 560, 340))
+        self.edit_content_field.setString_(item['content'] or "")
+        self.edit_content_field.setFont_(NSFont.systemFontOfSize_(14))
+        self.edit_scroll_view.setDocumentView_(self.edit_content_field)
+        
+        # Buttons
+        self.edit_cancel_btn = NSButton.alloc().initWithFrame_(NSMakeRect(380, 15, 100, 32))
+        self.edit_cancel_btn.setTitle_("Cancel")
+        self.edit_cancel_btn.setBezelStyle_(NSBezelStyleRounded)
+        self.edit_cancel_btn.setTarget_(self)
+        self.edit_cancel_btn.setAction_("closeEditWindow:")
+        
+        self.edit_save_btn = NSButton.alloc().initWithFrame_(NSMakeRect(490, 15, 90, 32))
+        self.edit_save_btn.setTitle_("Save")
+        self.edit_save_btn.setBezelStyle_(NSBezelStyleRounded)
+        self.edit_save_btn.setTarget_(self)
+        self.edit_save_btn.setAction_("saveEditedEntry:")
+        
+        # Add all to view
+        self.edit_content_view.addSubview_(self.edit_title_label)
+        self.edit_content_view.addSubview_(self.edit_title_field)
+        self.edit_content_view.addSubview_(self.edit_content_label)
+        self.edit_content_view.addSubview_(self.edit_scroll_view)
+        self.edit_content_view.addSubview_(self.edit_cancel_btn)
+        self.edit_content_view.addSubview_(self.edit_save_btn)
+        
+        self.current_edit_window.setContentView_(self.edit_content_view)
+        self.current_edit_id = item['id']
+        
+        self.current_edit_window.makeKeyAndOrderFront_(None)
     
     def closeManageWindow_(self, sender):
         """Close the manage content window"""
@@ -1033,7 +1052,7 @@ class ContentListController(NSObject):
         
         if self.is_presentation_mode:
             # Enable presentation mode
-            self.presentation_button.setTitle_("�")
+            self.presentation_button.setTitle_("■")
             
             # Save current font size
             self.normal_font_size = self.current_font_size
@@ -1071,7 +1090,7 @@ class ContentListController(NSObject):
             logger.info("Presentation mode: ON (Font: %d)" % self.presentation_font_size)
         else:
             # Disable presentation mode
-            self.presentation_button.setTitle_("📊")
+            self.presentation_button.setTitle_("□")
             
             # Restore normal font size
             self.current_font_size = self.normal_font_size
@@ -1103,7 +1122,7 @@ class ContentListController(NSObject):
             
             if self.is_mirror_mode:
                 # Enable mirror mode
-                self.mirror_button.setTitle_("↔️")
+                self.mirror_button.setTitle_("◁▷")
                 
                 # Apply horizontal flip using NSAffineTransform
                 transform = NSAffineTransform.alloc().init()
@@ -1134,7 +1153,7 @@ class ContentListController(NSObject):
                 
             else:
                 # Disable mirror mode
-                self.mirror_button.setTitle_("🔄")
+                self.mirror_button.setTitle_("⟷")
                 
                 # Reset transform to identity
                 layer = self.content_text.layer()
