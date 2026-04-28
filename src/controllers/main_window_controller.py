@@ -20,6 +20,9 @@ from ..views import ResizeHandleView
 from .content_list_controller import ContentListController
 from .settings_controller import SettingsController
 from .license_controller import LicenseController
+from .interview_assistant_controller import InterviewAssistantController
+from .llm_settings_controller import LLMSettingsController
+from .coding_solver_controller import CodingSolverController
 from ..license_manager import LicenseManager
 from ..update_manager import UpdateManager
 
@@ -64,6 +67,15 @@ class MainWindowController(NSObject):
         
         # Create update manager
         self.update_manager = UpdateManager.alloc().init()
+        
+        # Create Interview Assistant controller
+        self.interview_assistant_controller = InterviewAssistantController.alloc().initWithMainController_(self)
+        
+        # Create LLM Settings controller
+        self.llm_settings_controller = LLMSettingsController.alloc().initWithMainController_(self)
+        
+        # Create Coding Solver controller
+        self.coding_solver_controller = CodingSolverController.alloc().initWithMainController_(self)
         
         # Create window
         self.create_window()
@@ -210,6 +222,25 @@ class MainWindowController(NSObject):
         # Check if licensed
         if self.license_manager.is_licensed():
             # Full menu for licensed users
+            # Interview Assistant menu items
+            interview_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🎙️ Interview Assistant", "toggleAssistant:", ""
+            )
+            interview_item.setTarget_(self.interview_assistant_controller)
+            
+            llm_settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🤖 LLM Settings...", "showLLMSettings:", ""
+            )
+            llm_settings_item.setTarget_(self.llm_settings_controller)
+            
+            # Coding Problem Solver menu item (shortcut: ⌃⌥C)
+            coding_solver_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                "🧩 Coding Problem Solver...", "showCodingSolver:", "c"
+            )
+            # NSEventModifierFlagControl (1<<18) | NSEventModifierFlagOption (1<<19)
+            coding_solver_item.setKeyEquivalentModifierMask_((1 << 18) | (1 << 19))
+            coding_solver_item.setTarget_(self.coding_solver_controller)
+            
             # Toggle protection menu item
             self.protection_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
                 "🔒 Protection: ON", "toggleProtection:", ""
@@ -267,6 +298,10 @@ class MainWindowController(NSObject):
             menu.addItem_(add_content_item)
             menu.addItem_(open_db_item)
             menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(interview_item)
+            menu.addItem_(llm_settings_item)
+            menu.addItem_(coding_solver_item)
+            menu.addItem_(NSMenuItem.separatorItem())
             menu.addItem_(settings_item)
             menu.addItem_(license_item)
             menu.addItem_(NSMenuItem.separatorItem())
@@ -299,7 +334,29 @@ class MainWindowController(NSObject):
             NSEventMaskKeyDown,
             self.handle_key_event
         )
-    
+        # Global hotkey: ⌃⌥C opens Coding Problem Solver from any app
+        NSEvent.addGlobalMonitorForEventsMatchingMask_handler_(
+            NSEventMaskKeyDown,
+            self.handle_global_key_event
+        )
+
+    @objc.python_method
+    def handle_global_key_event(self, event):
+        """Global hotkey handler (fires even when app is not frontmost)."""
+        try:
+            ctrl = 1 << 18
+            option = 1 << 19
+            required = ctrl | option
+            # Mask out caps-lock / numeric-pad bits, then check Ctrl+Option are both present
+            mods = event.modifierFlags() & 0xFFFF0000
+            if (mods & required) == required:
+                chars = (event.charactersIgnoringModifiers() or "").lower()
+                if chars == "c":
+                    NSApp.activateIgnoringOtherApps_(True)
+                    self.coding_solver_controller.showCodingSolver_(None)
+        except Exception as e:
+            logger.error("Global hotkey error: %s" % e)
+
     def handle_key_event(self, event):
         """Handle keyboard events"""
         # Check for Escape key
@@ -311,7 +368,17 @@ class MainWindowController(NSObject):
         if event.modifierFlags() & MODIFIER_CONTROL and event.characters() == "n":
             self.toggleWindow_(None)
             return None
-        
+
+        # ⌃⌥C → Coding Problem Solver
+        ctrl = 1 << 18
+        option = 1 << 19
+        mods = event.modifierFlags() & 0xFFFF0000
+        if (mods & (ctrl | option)) == (ctrl | option):
+            chars = (event.charactersIgnoringModifiers() or "").lower()
+            if chars == "c":
+                self.coding_solver_controller.showCodingSolver_(None)
+                return None
+
         return event
     
     def showWindow_(self, sender):
@@ -355,9 +422,17 @@ class MainWindowController(NSObject):
         if hasattr(self, 'content_list_controller') and self.content_list_controller.window is not None:
             self.content_list_controller.update_protection_state()
         
+        # Also update Interview Assistant window if it's active
+        if hasattr(self, 'interview_assistant') and self.interview_assistant and self.interview_assistant.main_window:
+            self.interview_assistant.update_protection_state()
+        
+        # Also update Coding Solver window if it's open
+        if hasattr(self, 'coding_solver_controller') and self.coding_solver_controller and self.coding_solver_controller.window is not None:
+            self.coding_solver_controller.update_protection_state()
+        
         self.update_status_icon()
         self.update_window_border()
-    
+
     def _resize_window(self, new_width, new_height):
         """Resize the window and update all subviews"""
         if new_width == self.current_width and new_height == self.current_height:
@@ -544,6 +619,10 @@ class MainWindowController(NSObject):
             # Update content list controller if it exists
             if hasattr(self, 'content_list_controller') and self.content_list_controller:
                 self.content_list_controller.update_protection_state()
+            
+            # Update Interview Assistant colors if it exists
+            if hasattr(self, 'interview_assistant') and self.interview_assistant:
+                self.interview_assistant.apply_settings()
             
             logger.info("Settings applied successfully")
             

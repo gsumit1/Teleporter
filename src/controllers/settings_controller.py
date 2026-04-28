@@ -8,7 +8,7 @@ from AppKit import (
     NSWindow, NSView, NSTextField, NSButton, NSColorWell, NSSlider,
     NSMakeRect, NSFont, NSTitledWindowMask, NSClosableWindowMask,
     NSMiniaturizableWindowMask, NSBackingStoreBuffered, NSFloatingWindowLevel,
-    NSBezelStyleRounded, NSColor
+    NSBezelStyleRounded, NSColor, NSPopUpButton
 )
 from Foundation import NSObject, NSUserDefaults
 import objc
@@ -51,8 +51,8 @@ class SettingsController(NSObject):
             
             logger.info("Creating new settings window")
             
-            # Create window
-            frame = NSMakeRect(200, 300, 600, 500)
+            # Create window - taller to fit Interview Assistant settings and audio device
+            frame = NSMakeRect(200, 100, 620, 780)
             style_mask = NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
             
             self.window = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
@@ -66,10 +66,10 @@ class SettingsController(NSObject):
             self.window.setLevel_(NSFloatingWindowLevel)
             self.window.setReleasedWhenClosed_(False)
             
-            self.settings_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))
+            self.settings_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 620, 780))
             
             # Title
-            self.settings_title = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 450, 560, 30))
+            self.settings_title = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 730, 560, 30))
             self.settings_title.setStringValue_("⚙️ Settings")
             self.settings_title.setBezeled_(False)
             self.settings_title.setDrawsBackground_(False)
@@ -77,7 +77,7 @@ class SettingsController(NSObject):
             self.settings_title.setFont_(NSFont.boldSystemFontOfSize_(20))
             
             # Section: Protected Mode Colors
-            y_pos = 400
+            y_pos = 680
             self.section1_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
             self.section1_label.setStringValue_("Protected Mode Colors (Light Sky Blue)")
             self.section1_label.setBezeled_(False)
@@ -194,6 +194,126 @@ class SettingsController(NSObject):
             self.font_size_value.setDrawsBackground_(False)
             self.font_size_value.setEditable_(False)
             
+            # Section: Interview Assistant - Protected Mode Colors
+            y_pos -= 60
+            self.section4_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section4_label.setStringValue_("Interview Assistant - Protected Mode (Hidden)")
+            self.section4_label.setBezeled_(False)
+            self.section4_label.setDrawsBackground_(False)
+            self.section4_label.setEditable_(False)
+            self.section4_label.setFont_(NSFont.boldSystemFontOfSize_(14))
+            
+            # Protected Window Background
+            y_pos -= 35
+            self.ia_prot_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 120, 20))
+            self.ia_prot_window_bg_label.setStringValue_("Window BG:")
+            self.ia_prot_window_bg_label.setBezeled_(False)
+            self.ia_prot_window_bg_label.setDrawsBackground_(False)
+            self.ia_prot_window_bg_label.setEditable_(False)
+            
+            self.ia_prot_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(160, y_pos - 5, 50, 26))
+            self.ia_prot_window_bg.setColor_(self._get_color("IAProtWindowBG", (0.08, 0.12, 0.08)))
+            
+            # Protected Panel Background  
+            self.ia_prot_panel_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(230, y_pos, 100, 20))
+            self.ia_prot_panel_bg_label.setStringValue_("Panel BG:")
+            self.ia_prot_panel_bg_label.setBezeled_(False)
+            self.ia_prot_panel_bg_label.setDrawsBackground_(False)
+            self.ia_prot_panel_bg_label.setEditable_(False)
+            
+            self.ia_prot_panel_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(320, y_pos - 5, 50, 26))
+            self.ia_prot_panel_bg.setColor_(self._get_color("IAProtPanelBG", (0.05, 0.08, 0.05)))
+            
+            # Protected Text Color
+            self.ia_prot_text_label = NSTextField.alloc().initWithFrame_(NSMakeRect(390, y_pos, 80, 20))
+            self.ia_prot_text_label.setStringValue_("Text:")
+            self.ia_prot_text_label.setBezeled_(False)
+            self.ia_prot_text_label.setDrawsBackground_(False)
+            self.ia_prot_text_label.setEditable_(False)
+            
+            self.ia_prot_text_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
+            self.ia_prot_text_color.setColor_(self._get_color("IAProtTextColor", (0.8, 0.9, 0.8)))
+            
+            # Protected Header Color
+            self.ia_prot_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(510, y_pos, 80, 20))
+            self.ia_prot_header_label.setStringValue_("Header:")
+            self.ia_prot_header_label.setBezeled_(False)
+            self.ia_prot_header_label.setDrawsBackground_(False)
+            self.ia_prot_header_label.setEditable_(False)
+            
+            self.ia_prot_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(560, y_pos - 5, 50, 26))
+            self.ia_prot_header_color.setColor_(self._get_color("IAProtHeaderColor", (0.7, 0.9, 0.7)))
+            
+            # Section: Interview Assistant - Normal Mode Colors
+            y_pos -= 50
+            self.section5_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section5_label.setStringValue_("Interview Assistant - Normal Mode (Visible)")
+            self.section5_label.setBezeled_(False)
+            self.section5_label.setDrawsBackground_(False)
+            self.section5_label.setEditable_(False)
+            self.section5_label.setFont_(NSFont.boldSystemFontOfSize_(14))
+            
+            # Normal Window Background
+            y_pos -= 35
+            self.ia_norm_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 120, 20))
+            self.ia_norm_window_bg_label.setStringValue_("Window BG:")
+            self.ia_norm_window_bg_label.setBezeled_(False)
+            self.ia_norm_window_bg_label.setDrawsBackground_(False)
+            self.ia_norm_window_bg_label.setEditable_(False)
+            
+            self.ia_norm_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(160, y_pos - 5, 50, 26))
+            self.ia_norm_window_bg.setColor_(self._get_color("IANormWindowBG", (0.15, 0.15, 0.16)))
+            
+            # Normal Panel Background
+            self.ia_norm_panel_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(230, y_pos, 100, 20))
+            self.ia_norm_panel_bg_label.setStringValue_("Panel BG:")
+            self.ia_norm_panel_bg_label.setBezeled_(False)
+            self.ia_norm_panel_bg_label.setDrawsBackground_(False)
+            self.ia_norm_panel_bg_label.setEditable_(False)
+            
+            self.ia_norm_panel_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(320, y_pos - 5, 50, 26))
+            self.ia_norm_panel_bg.setColor_(self._get_color("IANormPanelBG", (0.12, 0.12, 0.13)))
+            
+            # Normal Text Color
+            self.ia_norm_text_label = NSTextField.alloc().initWithFrame_(NSMakeRect(390, y_pos, 80, 20))
+            self.ia_norm_text_label.setStringValue_("Text:")
+            self.ia_norm_text_label.setBezeled_(False)
+            self.ia_norm_text_label.setDrawsBackground_(False)
+            self.ia_norm_text_label.setEditable_(False)
+            
+            self.ia_norm_text_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
+            self.ia_norm_text_color.setColor_(self._get_color("IANormTextColor", (0.85, 0.85, 0.88)))
+            
+            # Normal Header Color
+            self.ia_norm_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(510, y_pos, 80, 20))
+            self.ia_norm_header_label.setStringValue_("Header:")
+            self.ia_norm_header_label.setBezeled_(False)
+            self.ia_norm_header_label.setDrawsBackground_(False)
+            self.ia_norm_header_label.setEditable_(False)
+            
+            self.ia_norm_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(560, y_pos - 5, 50, 26))
+            self.ia_norm_header_color.setColor_(self._get_color("IANormHeaderColor", (0.85, 0.85, 0.88)))
+            
+            # Section: Audio Settings
+            y_pos -= 50
+            self.section6_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section6_label.setStringValue_("Audio Input Device (for Interview Assistant)")
+            self.section6_label.setBezeled_(False)
+            self.section6_label.setDrawsBackground_(False)
+            self.section6_label.setEditable_(False)
+            self.section6_label.setFont_(NSFont.boldSystemFontOfSize_(14))
+            
+            # Audio Device Dropdown
+            y_pos -= 35
+            self.audio_device_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 140, 20))
+            self.audio_device_label.setStringValue_("Audio Device:")
+            self.audio_device_label.setBezeled_(False)
+            self.audio_device_label.setDrawsBackground_(False)
+            self.audio_device_label.setEditable_(False)
+            
+            self.audio_device_popup = NSPopUpButton.alloc().initWithFrame_(NSMakeRect(180, y_pos - 3, 400, 26))
+            self._populate_audio_devices()
+            
             # Buttons
             y_pos = 20
             self.cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(350, y_pos, 100, 32))
@@ -235,6 +355,31 @@ class SettingsController(NSObject):
             self.settings_content_view.addSubview_(self.font_size_label)
             self.settings_content_view.addSubview_(self.font_size_slider)
             self.settings_content_view.addSubview_(self.font_size_value)
+            # Interview Assistant Protected Mode colors
+            self.settings_content_view.addSubview_(self.section4_label)
+            self.settings_content_view.addSubview_(self.ia_prot_window_bg_label)
+            self.settings_content_view.addSubview_(self.ia_prot_window_bg)
+            self.settings_content_view.addSubview_(self.ia_prot_panel_bg_label)
+            self.settings_content_view.addSubview_(self.ia_prot_panel_bg)
+            self.settings_content_view.addSubview_(self.ia_prot_text_label)
+            self.settings_content_view.addSubview_(self.ia_prot_text_color)
+            self.settings_content_view.addSubview_(self.ia_prot_header_label)
+            self.settings_content_view.addSubview_(self.ia_prot_header_color)
+            # Interview Assistant Normal Mode colors
+            self.settings_content_view.addSubview_(self.section5_label)
+            self.settings_content_view.addSubview_(self.ia_norm_window_bg_label)
+            self.settings_content_view.addSubview_(self.ia_norm_window_bg)
+            self.settings_content_view.addSubview_(self.ia_norm_panel_bg_label)
+            self.settings_content_view.addSubview_(self.ia_norm_panel_bg)
+            self.settings_content_view.addSubview_(self.ia_norm_text_label)
+            self.settings_content_view.addSubview_(self.ia_norm_text_color)
+            self.settings_content_view.addSubview_(self.ia_norm_header_label)
+            self.settings_content_view.addSubview_(self.ia_norm_header_color)
+            # Audio Device settings
+            self.settings_content_view.addSubview_(self.section6_label)
+            self.settings_content_view.addSubview_(self.audio_device_label)
+            self.settings_content_view.addSubview_(self.audio_device_popup)
+            # Buttons
             self.settings_content_view.addSubview_(self.cancel_button)
             self.settings_content_view.addSubview_(self.save_button)
             self.settings_content_view.addSubview_(self.reset_button)
@@ -252,6 +397,39 @@ class SettingsController(NSObject):
         """Update font size display when slider changes"""
         value = int(sender.integerValue())
         self.font_size_value.setStringValue_(str(value))
+    
+    def _populate_audio_devices(self):
+        """Populate the audio device dropdown"""
+        try:
+            from src.services.audio_capture_service import AudioCaptureService
+            devices = AudioCaptureService.get_available_devices()
+            
+            self.audio_device_popup.removeAllItems()
+            self.audio_device_popup.addItemWithTitle_("System Default")
+            
+            # Store device indices for later
+            self.audio_device_indices = [None]  # None = default
+            
+            for device_index, device_name in devices:
+                self.audio_device_popup.addItemWithTitle_(device_name)
+                self.audio_device_indices.append(device_index)
+            
+            # Select saved device
+            saved_device = self.defaults.integerForKey_("AudioInputDevice")
+            if saved_device and self.defaults.objectForKey_("AudioInputDevice"):
+                # Find matching index in our list
+                for i, idx in enumerate(self.audio_device_indices):
+                    if idx == saved_device:
+                        self.audio_device_popup.selectItemAtIndex_(i)
+                        break
+            else:
+                self.audio_device_popup.selectItemAtIndex_(0)
+                
+        except Exception as e:
+            logger.error(f"Error populating audio devices: {e}")
+            self.audio_device_popup.removeAllItems()
+            self.audio_device_popup.addItemWithTitle_("System Default")
+            self.audio_device_indices = [None]
     
     def _get_color(self, key, default_rgb):
         """Get color from user defaults or use default"""
@@ -295,9 +473,30 @@ class SettingsController(NSObject):
             self._save_color("NormalWindowBG", self.normal_window_bg.color())
             self._save_color("NormalTextBG", self.normal_text_bg.color())
             
+            # Save Interview Assistant Protected Mode colors
+            self._save_color("IAProtWindowBG", self.ia_prot_window_bg.color())
+            self._save_color("IAProtPanelBG", self.ia_prot_panel_bg.color())
+            self._save_color("IAProtTextColor", self.ia_prot_text_color.color())
+            self._save_color("IAProtHeaderColor", self.ia_prot_header_color.color())
+            
+            # Save Interview Assistant Normal Mode colors
+            self._save_color("IANormWindowBG", self.ia_norm_window_bg.color())
+            self._save_color("IANormPanelBG", self.ia_norm_panel_bg.color())
+            self._save_color("IANormTextColor", self.ia_norm_text_color.color())
+            self._save_color("IANormHeaderColor", self.ia_norm_header_color.color())
+            
             # Save font size
             font_size = int(self.font_size_slider.integerValue())
             self.defaults.setInteger_forKey_(font_size, "DefaultFontSize")
+            
+            # Save audio device
+            selected_index = self.audio_device_popup.indexOfSelectedItem()
+            if hasattr(self, 'audio_device_indices') and selected_index < len(self.audio_device_indices):
+                device_index = self.audio_device_indices[selected_index]
+                if device_index is not None:
+                    self.defaults.setInteger_forKey_(device_index, "AudioInputDevice")
+                else:
+                    self.defaults.removeObjectForKey_("AudioInputDevice")
             
             # Synchronize
             self.defaults.synchronize()
@@ -314,8 +513,17 @@ class SettingsController(NSObject):
                 self.normal_header_color = None
                 self.normal_window_bg = None
                 self.normal_text_bg = None
+                self.ia_prot_window_bg = None
+                self.ia_prot_panel_bg = None
+                self.ia_prot_text_color = None
+                self.ia_prot_header_color = None
+                self.ia_norm_window_bg = None
+                self.ia_norm_panel_bg = None
+                self.ia_norm_text_color = None
+                self.ia_norm_header_color = None
                 self.font_size_slider = None
                 self.font_size_value = None
+                self.audio_device_popup = None
                 self.window = None
             
             # Apply settings after window is closed
@@ -349,6 +557,14 @@ class SettingsController(NSObject):
             self.normal_header_color = None
             self.normal_window_bg = None
             self.normal_text_bg = None
+            self.ia_prot_window_bg = None
+            self.ia_prot_panel_bg = None
+            self.ia_prot_text_color = None
+            self.ia_prot_header_color = None
+            self.ia_norm_window_bg = None
+            self.ia_norm_panel_bg = None
+            self.ia_norm_text_color = None
+            self.ia_norm_header_color = None
             self.font_size_slider = None
             self.font_size_value = None
             self.window = None
@@ -362,6 +578,18 @@ class SettingsController(NSObject):
         self.normal_header_color.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.25, 0.25, 0.25, 1.0))
         self.normal_window_bg.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.3, 0.3, 0.3, 1.0))
         self.normal_text_bg.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.35, 0.35, 0.35, 1.0))
+        
+        # Reset Interview Assistant Protected Mode colors
+        self.ia_prot_window_bg.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.08, 0.12, 0.08, 1.0))
+        self.ia_prot_panel_bg.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.05, 0.08, 0.05, 1.0))
+        self.ia_prot_text_color.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.8, 0.9, 0.8, 1.0))
+        self.ia_prot_header_color.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.7, 0.9, 0.7, 1.0))
+        
+        # Reset Interview Assistant Normal Mode colors
+        self.ia_norm_window_bg.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.15, 0.15, 0.16, 1.0))
+        self.ia_norm_panel_bg.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.12, 0.12, 0.13, 1.0))
+        self.ia_norm_text_color.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.85, 0.85, 0.88, 1.0))
+        self.ia_norm_header_color.setColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.85, 0.85, 0.88, 1.0))
         
         # Reset font size
         self.font_size_slider.setIntegerValue_(11)
