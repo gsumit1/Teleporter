@@ -23,7 +23,6 @@ from Foundation import NSObject, NSMakeSize
 import objc
 
 from ..services.coding_solver_service import CodingSolverService
-from ..services import problem_importer_service
 from ..services import screen_ocr_service
 from ..constants import (
     PROTECTED_WINDOW_BG, NORMAL_WINDOW_BG,
@@ -99,6 +98,7 @@ class CodingSolverController(NSObject):
         lang_label.setBezeled_(False)
         lang_label.setDrawsBackground_(False)
         lang_label.setEditable_(False)
+        lang_label.setAutoresizingMask_(NSViewMinYMargin)
         content.addSubview_(lang_label)
 
         self.language_popup = NSPopUpButton.alloc().initWithFrame_(
@@ -107,6 +107,7 @@ class CodingSolverController(NSObject):
         for lang in CodingSolverService.SUPPORTED_LANGUAGES:
             self.language_popup.addItemWithTitle_(lang)
         self.language_popup.selectItemWithTitle_("Python")
+        self.language_popup.setAutoresizingMask_(NSViewMinYMargin)
         content.addSubview_(self.language_popup)
 
         paste_btn = NSButton.alloc().initWithFrame_(
@@ -116,6 +117,7 @@ class CodingSolverController(NSObject):
         paste_btn.setBezelStyle_(NSBezelStyleRounded)
         paste_btn.setTarget_(self)
         paste_btn.setAction_("pasteClipboard:")
+        paste_btn.setAutoresizingMask_(NSViewMinYMargin)
         content.addSubview_(paste_btn)
 
         self.capture_btn = NSButton.alloc().initWithFrame_(
@@ -125,6 +127,7 @@ class CodingSolverController(NSObject):
         self.capture_btn.setBezelStyle_(NSBezelStyleRounded)
         self.capture_btn.setTarget_(self)
         self.capture_btn.setAction_("captureFromScreen:")
+        self.capture_btn.setAutoresizingMask_(NSViewMinYMargin)
         content.addSubview_(self.capture_btn)
 
         clear_btn = NSButton.alloc().initWithFrame_(
@@ -134,6 +137,7 @@ class CodingSolverController(NSObject):
         clear_btn.setBezelStyle_(NSBezelStyleRounded)
         clear_btn.setTarget_(self)
         clear_btn.setAction_("clearAll:")
+        clear_btn.setAutoresizingMask_(NSViewMinYMargin)
         content.addSubview_(clear_btn)
 
         self.solve_button = NSButton.alloc().initWithFrame_(
@@ -155,70 +159,25 @@ class CodingSolverController(NSObject):
         self.spinner.setAutoresizingMask_(NSViewMinXMargin | NSViewMinYMargin)
         content.addSubview_(self.spinner)
 
-        # ---- URL import row --------------------------------------------
-        url_row_y = top_y - 34
-        url_label = NSTextField.alloc().initWithFrame_(
-            NSMakeRect(16, url_row_y + 6, 40, 20)
-        )
-        url_label.setStringValue_("URL:")
-        url_label.setBezeled_(False)
-        url_label.setDrawsBackground_(False)
-        url_label.setEditable_(False)
-        content.addSubview_(url_label)
-
-        self.url_field = NSTextField.alloc().initWithFrame_(
-            NSMakeRect(56, url_row_y + 4, width - 56 - 150 - 16 - 80 - 8 - 8, 24)
-        )
-        self.url_field.setPlaceholderString_(
-            "https://leetcode.com/problems/... or hackerrank/codility URL"
-        )
-        self.url_field.setEditable_(True)
-        self.url_field.setSelectable_(True)
-        self.url_field.setBezeled_(True)
-        self.url_field.setBezelStyle_(0)  # NSTextFieldSquareBezel
-        self.url_field.setDrawsBackground_(True)
-        self.url_field.setAllowsEditingTextAttributes_(False)
-        self.url_field.setAutoresizingMask_(NSViewWidthSizable | NSViewMinYMargin)
-        content.addSubview_(self.url_field)
-
-        # Paste URL helper button (works around apps where ⌘V isn't wired up)
-        self.url_paste_button = NSButton.alloc().initWithFrame_(
-            NSMakeRect(width - 16 - 150 - 80 - 8, url_row_y + 4, 80, 26)
-        )
-        self.url_paste_button.setTitle_("Paste URL")
-        self.url_paste_button.setBezelStyle_(NSBezelStyleRounded)
-        self.url_paste_button.setTarget_(self)
-        self.url_paste_button.setAction_("pasteURL:")
-        self.url_paste_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMinYMargin)
-        content.addSubview_(self.url_paste_button)
-
-        self.import_button = NSButton.alloc().initWithFrame_(
-            NSMakeRect(width - 16 - 150, url_row_y + 4, 150, 26)
-        )
-        self.import_button.setTitle_("Import from URL")
-        self.import_button.setBezelStyle_(NSBezelStyleRounded)
-        self.import_button.setTarget_(self)
-        self.import_button.setAction_("importFromURL:")
-        self.import_button.setAutoresizingMask_(NSViewMinXMargin | NSViewMinYMargin)
-        content.addSubview_(self.import_button)
-
         # ---- Problem input -------------------------------------------
+        input_label_y = top_y - 34
         input_label = NSTextField.alloc().initWithFrame_(
-            NSMakeRect(16, url_row_y - 24, 500, 18)
+            NSMakeRect(16, input_label_y, 500, 18)
         )
-        input_label.setStringValue_("Problem statement (paste or import LeetCode / Codility / HackerRank):")
+        input_label.setStringValue_("Problem statement (paste or capture from screen):")
         input_label.setBezeled_(False)
         input_label.setDrawsBackground_(False)
         input_label.setEditable_(False)
         input_label.setTextColor_(NSColor.secondaryLabelColor())
         input_label.setFont_(NSFont.systemFontOfSize_(11))
+        input_label.setAutoresizingMask_(NSViewWidthSizable | NSViewMinYMargin)
         content.addSubview_(input_label)
 
-        input_scroll_frame = NSMakeRect(16, url_row_y - 170, width - 32, 142)
+        input_scroll_frame = NSMakeRect(16, input_label_y - 170, width - 32, 162)
         input_scroll = NSScrollView.alloc().initWithFrame_(input_scroll_frame)
         input_scroll.setHasVerticalScroller_(True)
         input_scroll.setBorderType_(2)  # NSBezelBorder
-        input_scroll.setAutoresizingMask_(NSViewWidthSizable | NSViewMinYMargin)
+        input_scroll.setAutoresizingMask_(NSViewWidthSizable | NSViewHeightSizable | NSViewMinYMargin)
 
         self.problem_view = NSTextView.alloc().initWithFrame_(
             NSMakeRect(0, 0, input_scroll_frame.size.width, input_scroll_frame.size.height)
@@ -235,6 +194,7 @@ class CodingSolverController(NSObject):
         self.tabs = NSSegmentedControl.alloc().initWithFrame_(
             NSMakeRect(16, tabs_y, 540, 26)
         )
+        self.tabs.setAutoresizingMask_(NSViewWidthSizable | NSViewMinYMargin)
         self.tabs.setSegmentCount_(len(TAB_TITLES))
         for i, title in enumerate(TAB_TITLES):
             self.tabs.setLabel_forSegment_(title, i)
@@ -286,42 +246,88 @@ class CodingSolverController(NSObject):
             self.problem_view.setString_(text)
             self._set_status("Pasted from clipboard.")
 
-    def pasteURL_(self, sender):
-        pb = NSPasteboard.generalPasteboard()
-        text = pb.stringForType_(NSPasteboardTypeString)
-        if text:
-            self.url_field.setStringValue_(text.strip())
-            self._set_status("URL pasted.")
-
     def captureFromScreen_(self, sender):
-        """Hide the window, let the user drag-select a region, OCR it, and
-        populate the problem textarea."""
-        try:
-            if self.window is not None:
-                self.window.orderOut_(None)
-        except Exception:
-            pass
-        self._set_busy(True, "Select a region on screen...")
+        """Automatically capture the full screen, OCR it, extract the problem
+        statement using the LLM, and populate the problem textarea."""
+        self._set_busy(True, "Capturing screen...")
         self.capture_btn.setEnabled_(False)
-        screen_ocr_service.capture_and_ocr_async(self._on_ocr_complete)
+        screen_ocr_service.capture_fullscreen_and_ocr_async(self._on_ocr_complete)
 
     @objc.python_method
     def _on_ocr_complete(self, success, payload):
-        self._pending_ocr_success = success
-        self._pending_ocr_payload = payload
+        if not success or not payload:
+            self._pending_ocr_success = success
+            self._pending_ocr_payload = payload
+            self.performSelectorOnMainThread_withObject_waitUntilDone_(
+                "handleOCRResult:", None, False
+            )
+            return
+        # Use LLM to extract just the problem statement from raw OCR text
+        self._extract_problem_with_llm(payload)
+
+    @objc.python_method
+    def _extract_problem_with_llm(self, raw_text):
+        """Use the configured LLM to extract the coding problem from raw OCR text."""
+        import threading
+
+        def _worker():
+            try:
+                from ..services.llm_service import LLMService
+                svc = LLMService()
+                if not svc.is_configured():
+                    # No LLM configured - fall back to raw text
+                    self._pending_ocr_success = True
+                    self._pending_ocr_payload = raw_text
+                    self.performSelectorOnMainThread_withObject_waitUntilDone_(
+                        "handleOCRResult:", None, False
+                    )
+                    return
+
+                extract_prompt = (
+                    "Below is raw OCR text captured from a screen that contains a coding problem "
+                    "(e.g. from LeetCode, HackerRank, Codility, or similar). "
+                    "Extract ONLY the problem statement including title, description, "
+                    "constraints, examples, and input/output format. "
+                    "Remove any UI elements, navigation text, ads, unrelated content, "
+                    "or website chrome. Return the clean problem statement only, "
+                    "preserving its original formatting as much as possible.\n\n"
+                    "RAW OCR TEXT:\n"
+                    "---\n"
+                    f"{raw_text}\n"
+                    "---\n\n"
+                    "EXTRACTED PROBLEM STATEMENT:"
+                )
+
+                success, response = svc.get_answer_raw(extract_prompt,
+                    system_prompt="You extract coding problem statements from noisy OCR text. "
+                                  "Return only the problem statement, nothing else.")
+                if success and response:
+                    self._pending_ocr_success = True
+                    self._pending_ocr_payload = response.strip()
+                else:
+                    # Fall back to raw text if LLM fails
+                    self._pending_ocr_success = True
+                    self._pending_ocr_payload = raw_text
+            except Exception as e:
+                logger.warning("LLM extraction failed, using raw OCR: %s", e)
+                self._pending_ocr_success = True
+                self._pending_ocr_payload = raw_text
+
+            self.performSelectorOnMainThread_withObject_waitUntilDone_(
+                "handleOCRResult:", None, False
+            )
+
         self.performSelectorOnMainThread_withObject_waitUntilDone_(
-            "handleOCRResult:", None, False
+            "updateStatusForExtraction:", None, False
         )
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def updateStatusForExtraction_(self, _):
+        self._set_busy(True, "Extracting problem statement...")
 
     def handleOCRResult_(self, _):
         success = getattr(self, "_pending_ocr_success", False)
         payload = getattr(self, "_pending_ocr_payload", "")
-        # Restore window
-        try:
-            if self.window is not None:
-                self.window.makeKeyAndOrderFront_(None)
-        except Exception:
-            pass
         self._set_busy(False, "")
         self.capture_btn.setEnabled_(True)
         if not success:
@@ -339,39 +345,6 @@ class CodingSolverController(NSObject):
             self.problem_view.setString_(payload)
         lines = payload.count("\n") + 1
         self._set_status(f"Captured {lines} line(s) from screen.")
-
-    def importFromURL_(self, sender):
-        url = self.url_field.stringValue()
-        if not url or not url.strip():
-            self._alert("Please enter a problem URL (LeetCode, HackerRank, Codility, etc.).")
-            return
-        platform = problem_importer_service.detect_platform(
-            url if url.startswith(("http://", "https://")) else "https://" + url
-        )
-        self._set_busy(True, f"Fetching from {platform}...")
-        self.import_button.setEnabled_(False)
-        problem_importer_service.import_problem_async(url, self._on_import_complete)
-
-    @objc.python_method
-    def _on_import_complete(self, success, payload):
-        self._pending_import_success = success
-        self._pending_import_payload = payload
-        self.performSelectorOnMainThread_withObject_waitUntilDone_(
-            "handleImportResult:", None, False
-        )
-
-    def handleImportResult_(self, _):
-        success = getattr(self, "_pending_import_success", False)
-        payload = getattr(self, "_pending_import_payload", "Unknown error")
-        self._set_busy(False, "")
-        self.import_button.setEnabled_(True)
-        if not success:
-            self._set_status("Import failed")
-            self._alert(f"Could not import problem:\n\n{payload}")
-            return
-        title, text = payload
-        self.problem_view.setString_(text)
-        self._set_status(f"Imported: {title}")
 
     def clearAll_(self, sender):
         self.problem_view.setString_("")

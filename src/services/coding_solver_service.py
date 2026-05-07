@@ -149,15 +149,30 @@ class CodingSolverService:
                 }
 
             data = _json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
-                api_url, data=data, headers=headers, method="POST"
-            )
-            with urllib.request.urlopen(req, timeout=60) as response:
-                result = _json.loads(response.read().decode("utf-8"))
 
-            if provider == "anthropic":
-                return result["content"][0]["text"]
-            return result["choices"][0]["message"]["content"]
+            import time
+            import http.client
+            last_exc = None
+            for attempt in range(3):
+                if attempt > 0:
+                    time.sleep(2 * attempt)
+                    logger.info(f"Retrying LLM call (attempt {attempt + 1})...")
+                req = urllib.request.Request(
+                    api_url, data=data, headers=headers, method="POST"
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=90) as response:
+                        result = _json.loads(response.read().decode("utf-8"))
+                    if provider == "anthropic":
+                        return result["content"][0]["text"]
+                    return result["choices"][0]["message"]["content"]
+                except urllib.error.HTTPError:
+                    raise
+                except (http.client.RemoteDisconnected, ConnectionResetError, OSError) as e:
+                    last_exc = e
+                    logger.warning(f"Connection error on attempt {attempt + 1}: {e}")
+                    continue
+            raise last_exc
 
         except urllib.error.HTTPError as exc:
             body = ""

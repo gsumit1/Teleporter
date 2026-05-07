@@ -224,18 +224,18 @@ class MainWindowController(NSObject):
             # Full menu for licensed users
             # Interview Assistant menu items
             interview_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "🎙️ Interview Assistant", "toggleAssistant:", ""
+                "🎙️ Assistant", "toggleAssistant:", ""
             )
             interview_item.setTarget_(self.interview_assistant_controller)
             
             llm_settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "🤖 LLM Settings...", "showLLMSettings:", ""
+                "🤖 Settings...", "showLLMSettings:", ""
             )
             llm_settings_item.setTarget_(self.llm_settings_controller)
             
             # Coding Problem Solver menu item (shortcut: ⌃⌥C)
             coding_solver_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "🧩 Coding Problem Solver...", "showCodingSolver:", "c"
+                "🧩 Solver...", "showCodingSolver:", "c"
             )
             # NSEventModifierFlagControl (1<<18) | NSEventModifierFlagOption (1<<19)
             coding_solver_item.setKeyEquivalentModifierMask_((1 << 18) | (1 << 19))

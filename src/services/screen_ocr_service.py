@@ -46,6 +46,33 @@ def capture_region_to_file() -> str | None:
         return None
 
 
+def capture_fullscreen_to_file() -> str | None:
+    """Capture the main screen automatically (no user interaction).
+
+    Returns the path to the PNG on success, or None on failure.
+    """
+    fd, path = tempfile.mkstemp(prefix="teleporter_ocr_full_", suffix=".png")
+    os.close(fd)
+    try:
+        # No -i flag = capture full screen, -x no sound
+        result = subprocess.run(
+            ["/usr/sbin/screencapture", "-x", path],
+            check=False,
+        )
+        if result.returncode != 0:
+            logger.info("screencapture (fullscreen) returned %s", result.returncode)
+        if not os.path.exists(path) or os.path.getsize(path) == 0:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return None
+        return path
+    except FileNotFoundError:
+        logger.error("/usr/sbin/screencapture not found")
+        return None
+
+
 def ocr_image(path: str) -> str:
     """Run Vision OCR on an image file and return recognized text."""
     # Imported here so module can be loaded even if Vision isn't available.
@@ -122,6 +149,41 @@ def capture_and_ocr_async(callback) -> None:
             callback(True, text)
         except Exception as e:
             logger.exception("Screen OCR failed")
+            callback(False, str(e))
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
+def capture_fullscreen_and_ocr() -> str:
+    """Capture full screen automatically (no selection), then OCR.
+
+    Raises RuntimeError on failure; returns empty string if capture failed.
+    """
+    path = capture_fullscreen_to_file()
+    if not path:
+        return ""
+    try:
+        text = ocr_image(path)
+        return text
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def capture_fullscreen_and_ocr_async(callback) -> None:
+    """Auto-capture full screen + OCR on a background thread.
+
+    callback(success: bool, payload: str) is called with the recognized
+    text on success, empty string if capture failed, or error message on failure.
+    """
+    def _run():
+        try:
+            text = capture_fullscreen_and_ocr()
+            callback(True, text)
+        except Exception as e:
+            logger.exception("Fullscreen OCR failed")
             callback(False, str(e))
 
     threading.Thread(target=_run, daemon=True).start()
