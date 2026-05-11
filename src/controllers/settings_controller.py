@@ -51,8 +51,8 @@ class SettingsController(NSObject):
             
             logger.info("Creating new settings window")
             
-            # Create window - taller to fit Interview Assistant settings and audio device
-            frame = NSMakeRect(200, 100, 620, 780)
+            # Create window - sized to fit all settings without truncation
+            frame = NSMakeRect(200, 100, 650, 880)
             style_mask = NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask
             
             self.window = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
@@ -66,10 +66,10 @@ class SettingsController(NSObject):
             self.window.setLevel_(NSFloatingWindowLevel)
             self.window.setReleasedWhenClosed_(False)
             
-            self.settings_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 620, 780))
+            self.settings_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 650, 880))
             
             # Title
-            self.settings_title = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 730, 560, 30))
+            self.settings_title = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 830, 610, 30))
             self.settings_title.setStringValue_("⚙️ Settings")
             self.settings_title.setBezeled_(False)
             self.settings_title.setDrawsBackground_(False)
@@ -77,8 +77,8 @@ class SettingsController(NSObject):
             self.settings_title.setFont_(NSFont.boldSystemFontOfSize_(20))
             
             # Section: Protected Mode Colors
-            y_pos = 680
-            self.section1_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            y_pos = 780
+            self.section1_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 610, 25))
             self.section1_label.setStringValue_("Protected Mode Colors (Light Sky Blue)")
             self.section1_label.setBezeled_(False)
             self.section1_label.setDrawsBackground_(False)
@@ -120,7 +120,7 @@ class SettingsController(NSObject):
             
             # Section: Normal Mode Colors
             y_pos -= 60
-            self.section2_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section2_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 610, 25))
             self.section2_label.setStringValue_("Normal Mode Colors (Gray)")
             self.section2_label.setBezeled_(False)
             self.section2_label.setDrawsBackground_(False)
@@ -162,7 +162,7 @@ class SettingsController(NSObject):
             
             # Section: Text Settings
             y_pos -= 60
-            self.section3_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section3_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 610, 25))
             self.section3_label.setStringValue_("Text Settings")
             self.section3_label.setBezeled_(False)
             self.section3_label.setDrawsBackground_(False)
@@ -196,107 +196,105 @@ class SettingsController(NSObject):
             
             # Section: Interview Assistant - Protected Mode Colors
             y_pos -= 60
-            self.section4_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section4_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 610, 25))
             self.section4_label.setStringValue_("Interview Assistant - Protected Mode (Hidden)")
             self.section4_label.setBezeled_(False)
             self.section4_label.setDrawsBackground_(False)
             self.section4_label.setEditable_(False)
             self.section4_label.setFont_(NSFont.boldSystemFontOfSize_(14))
             
-            # Protected Window Background
+            # Row 1: Window Background + Panel Background
             y_pos -= 35
-            self.ia_prot_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 120, 20))
-            self.ia_prot_window_bg_label.setStringValue_("Window BG:")
+            self.ia_prot_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 140, 20))
+            self.ia_prot_window_bg_label.setStringValue_("Window Background:")
             self.ia_prot_window_bg_label.setBezeled_(False)
             self.ia_prot_window_bg_label.setDrawsBackground_(False)
             self.ia_prot_window_bg_label.setEditable_(False)
             
-            self.ia_prot_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(160, y_pos - 5, 50, 26))
+            self.ia_prot_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(190, y_pos - 5, 50, 26))
             self.ia_prot_window_bg.setColor_(self._get_color("IAProtWindowBG", (0.08, 0.12, 0.08)))
             
-            # Protected Panel Background  
-            self.ia_prot_panel_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(230, y_pos, 100, 20))
-            self.ia_prot_panel_bg_label.setStringValue_("Panel BG:")
+            self.ia_prot_panel_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(290, y_pos, 140, 20))
+            self.ia_prot_panel_bg_label.setStringValue_("Panel Background:")
             self.ia_prot_panel_bg_label.setBezeled_(False)
             self.ia_prot_panel_bg_label.setDrawsBackground_(False)
             self.ia_prot_panel_bg_label.setEditable_(False)
             
-            self.ia_prot_panel_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(320, y_pos - 5, 50, 26))
+            self.ia_prot_panel_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
             self.ia_prot_panel_bg.setColor_(self._get_color("IAProtPanelBG", (0.05, 0.08, 0.05)))
             
-            # Protected Text Color
-            self.ia_prot_text_label = NSTextField.alloc().initWithFrame_(NSMakeRect(390, y_pos, 80, 20))
-            self.ia_prot_text_label.setStringValue_("Text:")
+            # Row 2: Text Color + Header Color
+            y_pos -= 35
+            self.ia_prot_text_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 140, 20))
+            self.ia_prot_text_label.setStringValue_("Text Color:")
             self.ia_prot_text_label.setBezeled_(False)
             self.ia_prot_text_label.setDrawsBackground_(False)
             self.ia_prot_text_label.setEditable_(False)
             
-            self.ia_prot_text_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
+            self.ia_prot_text_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(190, y_pos - 5, 50, 26))
             self.ia_prot_text_color.setColor_(self._get_color("IAProtTextColor", (0.8, 0.9, 0.8)))
             
-            # Protected Header Color
-            self.ia_prot_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(510, y_pos, 80, 20))
-            self.ia_prot_header_label.setStringValue_("Header:")
+            self.ia_prot_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(290, y_pos, 140, 20))
+            self.ia_prot_header_label.setStringValue_("Header Color:")
             self.ia_prot_header_label.setBezeled_(False)
             self.ia_prot_header_label.setDrawsBackground_(False)
             self.ia_prot_header_label.setEditable_(False)
             
-            self.ia_prot_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(560, y_pos - 5, 50, 26))
+            self.ia_prot_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
             self.ia_prot_header_color.setColor_(self._get_color("IAProtHeaderColor", (0.7, 0.9, 0.7)))
             
             # Section: Interview Assistant - Normal Mode Colors
             y_pos -= 50
-            self.section5_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section5_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 610, 25))
             self.section5_label.setStringValue_("Interview Assistant - Normal Mode (Visible)")
             self.section5_label.setBezeled_(False)
             self.section5_label.setDrawsBackground_(False)
             self.section5_label.setEditable_(False)
             self.section5_label.setFont_(NSFont.boldSystemFontOfSize_(14))
             
-            # Normal Window Background
+            # Row 1: Window Background + Panel Background
             y_pos -= 35
-            self.ia_norm_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 120, 20))
-            self.ia_norm_window_bg_label.setStringValue_("Window BG:")
+            self.ia_norm_window_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 140, 20))
+            self.ia_norm_window_bg_label.setStringValue_("Window Background:")
             self.ia_norm_window_bg_label.setBezeled_(False)
             self.ia_norm_window_bg_label.setDrawsBackground_(False)
             self.ia_norm_window_bg_label.setEditable_(False)
             
-            self.ia_norm_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(160, y_pos - 5, 50, 26))
+            self.ia_norm_window_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(190, y_pos - 5, 50, 26))
             self.ia_norm_window_bg.setColor_(self._get_color("IANormWindowBG", (0.15, 0.15, 0.16)))
             
-            # Normal Panel Background
-            self.ia_norm_panel_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(230, y_pos, 100, 20))
-            self.ia_norm_panel_bg_label.setStringValue_("Panel BG:")
+            self.ia_norm_panel_bg_label = NSTextField.alloc().initWithFrame_(NSMakeRect(290, y_pos, 140, 20))
+            self.ia_norm_panel_bg_label.setStringValue_("Panel Background:")
             self.ia_norm_panel_bg_label.setBezeled_(False)
             self.ia_norm_panel_bg_label.setDrawsBackground_(False)
             self.ia_norm_panel_bg_label.setEditable_(False)
             
-            self.ia_norm_panel_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(320, y_pos - 5, 50, 26))
+            self.ia_norm_panel_bg = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
             self.ia_norm_panel_bg.setColor_(self._get_color("IANormPanelBG", (0.12, 0.12, 0.13)))
             
-            # Normal Text Color
-            self.ia_norm_text_label = NSTextField.alloc().initWithFrame_(NSMakeRect(390, y_pos, 80, 20))
-            self.ia_norm_text_label.setStringValue_("Text:")
+            # Row 2: Text Color + Header Color
+            y_pos -= 35
+            self.ia_norm_text_label = NSTextField.alloc().initWithFrame_(NSMakeRect(40, y_pos, 140, 20))
+            self.ia_norm_text_label.setStringValue_("Text Color:")
             self.ia_norm_text_label.setBezeled_(False)
             self.ia_norm_text_label.setDrawsBackground_(False)
             self.ia_norm_text_label.setEditable_(False)
             
-            self.ia_norm_text_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
+            self.ia_norm_text_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(190, y_pos - 5, 50, 26))
             self.ia_norm_text_color.setColor_(self._get_color("IANormTextColor", (0.85, 0.85, 0.88)))
             
-            # Normal Header Color
-            self.ia_norm_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(510, y_pos, 80, 20))
-            self.ia_norm_header_label.setStringValue_("Header:")
+            self.ia_norm_header_label = NSTextField.alloc().initWithFrame_(NSMakeRect(290, y_pos, 140, 20))
+            self.ia_norm_header_label.setStringValue_("Header Color:")
             self.ia_norm_header_label.setBezeled_(False)
             self.ia_norm_header_label.setDrawsBackground_(False)
             self.ia_norm_header_label.setEditable_(False)
             
-            self.ia_norm_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(560, y_pos - 5, 50, 26))
+            self.ia_norm_header_color = NSColorWell.alloc().initWithFrame_(NSMakeRect(440, y_pos - 5, 50, 26))
             self.ia_norm_header_color.setColor_(self._get_color("IANormHeaderColor", (0.85, 0.85, 0.88)))
             
             # Section: Audio Settings
             y_pos -= 50
-            self.section6_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 560, 25))
+            self.section6_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, y_pos, 610, 25))
             self.section6_label.setStringValue_("Audio Input Device (for Interview Assistant)")
             self.section6_label.setBezeled_(False)
             self.section6_label.setDrawsBackground_(False)
@@ -311,18 +309,18 @@ class SettingsController(NSObject):
             self.audio_device_label.setDrawsBackground_(False)
             self.audio_device_label.setEditable_(False)
             
-            self.audio_device_popup = NSPopUpButton.alloc().initWithFrame_(NSMakeRect(180, y_pos - 3, 400, 26))
+            self.audio_device_popup = NSPopUpButton.alloc().initWithFrame_(NSMakeRect(180, y_pos - 3, 430, 26))
             self._populate_audio_devices()
             
             # Buttons
             y_pos = 20
-            self.cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(350, y_pos, 100, 32))
+            self.cancel_button = NSButton.alloc().initWithFrame_(NSMakeRect(370, y_pos, 100, 32))
             self.cancel_button.setTitle_("Cancel")
             self.cancel_button.setBezelStyle_(NSBezelStyleRounded)
             self.cancel_button.setTarget_(self)
             self.cancel_button.setAction_("cancel:")
             
-            self.save_button = NSButton.alloc().initWithFrame_(NSMakeRect(460, y_pos, 120, 32))
+            self.save_button = NSButton.alloc().initWithFrame_(NSMakeRect(490, y_pos, 120, 32))
             self.save_button.setTitle_("Save & Apply")
             self.save_button.setBezelStyle_(NSBezelStyleRounded)
             self.save_button.setTarget_(self)

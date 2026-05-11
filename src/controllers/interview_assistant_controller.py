@@ -15,7 +15,8 @@ from AppKit import (
     NSColor, NSWindowSharingNone, NSWindowSharingReadOnly,
     NSViewWidthSizable, NSViewHeightSizable, NSViewMinYMargin, NSViewMaxYMargin,
     NSViewMinXMargin, NSViewMaxXMargin, NSBorderlessWindowMask,
-    NSProgressIndicator, NSProgressIndicatorSpinningStyle
+    NSProgressIndicator, NSProgressIndicatorSpinningStyle,
+    NSSlider
 )
 from Foundation import NSObject, NSUserDefaults, NSTimer, NSMakeSize, NSNotificationCenter
 import objc
@@ -80,6 +81,7 @@ class InterviewAssistantController(NSObject):
         self.current_question = None
         self.question_history = []  # List of questions heard
         self.answer_history = []    # List of (question, answer) tuples
+        self.window_alpha = 1.0  # Window transparency
         
         # Use real audio capture by default (set to True for testing without mic)
         self.use_mock_audio = False  # Real audio capture enabled
@@ -278,15 +280,14 @@ class InterviewAssistantController(NSObject):
         self.status_dot = NSView.alloc().initWithFrame_(NSMakeRect(window_width - 200, top_bar_y + 5, 12, 12))
         self.status_dot.setWantsLayer_(True)
         self.status_dot.layer().setCornerRadius_(6.0)
-        self.status_dot.layer().setBackgroundColor_(
-            NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.7, 0.5, 1.0).CGColor()
-        )
+        from Quartz import CGColorCreateGenericRGB
+        self.status_dot.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.2, 0.7, 0.5, 1.0))
         self.status_dot.setAutoresizingMask_(NSViewMinXMargin)
         content_view.addSubview_(self.status_dot)
         
         # Status label
         self.status_label = NSTextField.alloc().initWithFrame_(NSMakeRect(window_width - 180, top_bar_y + 3, 165, 20))
-        self.status_label.setStringValue_("Listening")
+        self.status_label.setStringValue_("Ready")
         self.status_label.setBezeled_(False)
         self.status_label.setDrawsBackground_(False)
         self.status_label.setEditable_(False)
@@ -294,6 +295,26 @@ class InterviewAssistantController(NSObject):
         self.status_label.setTextColor_(colors["text_color"])
         self.status_label.setAutoresizingMask_(NSViewMinXMargin)
         content_view.addSubview_(self.status_label)
+        
+        # Transparency slider in top bar
+        alpha_label = NSTextField.alloc().initWithFrame_(NSMakeRect(window_width - 420, top_bar_y + 5, 60, 18))
+        alpha_label.setStringValue_("Opacity:")
+        alpha_label.setBezeled_(False)
+        alpha_label.setDrawsBackground_(False)
+        alpha_label.setEditable_(False)
+        alpha_label.setFont_(NSFont.systemFontOfSize_(10))
+        alpha_label.setTextColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.55, 0.55, 0.60, 1.0))
+        alpha_label.setAutoresizingMask_(NSViewMinXMargin)
+        content_view.addSubview_(alpha_label)
+        
+        self.alpha_slider = NSSlider.alloc().initWithFrame_(NSMakeRect(window_width - 360, top_bar_y + 4, 140, 20))
+        self.alpha_slider.setMinValue_(0.15)
+        self.alpha_slider.setMaxValue_(1.0)
+        self.alpha_slider.setDoubleValue_(self.window_alpha)
+        self.alpha_slider.setTarget_(self)
+        self.alpha_slider.setAction_("alphaSliderChanged:")
+        self.alpha_slider.setAutoresizingMask_(NSViewMinXMargin)
+        content_view.addSubview_(self.alpha_slider)
         
         # ========== MAIN CONTENT: Left (Questions) | Right (Answers) ==========
         panel_y = 70
@@ -443,17 +464,24 @@ class InterviewAssistantController(NSObject):
             self.status_label.setStringValue_(clean_status)
         
         if self.status_dot:
+            from Quartz import CGColorCreateGenericRGB
             if color_name == "green":
-                color = NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.7, 0.5, 1.0)  # Teal green
+                cg_color = CGColorCreateGenericRGB(0.2, 0.7, 0.5, 1.0)  # Teal green
             elif color_name == "yellow":
-                color = NSColor.colorWithCalibratedRed_green_blue_alpha_(0.9, 0.7, 0.2, 1.0)  # Amber
+                cg_color = CGColorCreateGenericRGB(0.9, 0.7, 0.2, 1.0)  # Amber
             elif color_name == "blue":
-                color = NSColor.colorWithCalibratedRed_green_blue_alpha_(0.3, 0.55, 0.85, 1.0)  # Blue
+                cg_color = CGColorCreateGenericRGB(0.3, 0.55, 0.85, 1.0)  # Blue
             elif color_name == "red":
-                color = NSColor.colorWithCalibratedRed_green_blue_alpha_(0.85, 0.3, 0.3, 1.0)  # Red
+                cg_color = CGColorCreateGenericRGB(0.85, 0.3, 0.3, 1.0)  # Red
             else:
-                color = NSColor.colorWithCalibratedRed_green_blue_alpha_(0.5, 0.5, 0.5, 1.0)  # Gray
-            self.status_dot.layer().setBackgroundColor_(color.CGColor())
+                cg_color = CGColorCreateGenericRGB(0.5, 0.5, 0.5, 1.0)  # Gray
+            self.status_dot.layer().setBackgroundColor_(cg_color)
+    
+    def alphaSliderChanged_(self, sender):
+        """Handle transparency slider change"""
+        self.window_alpha = sender.doubleValue()
+        if self.main_window:
+            self.main_window.setAlphaValue_(self.window_alpha)
     
     def _on_transcript_update(self, transcript, is_final):
         """Called with real-time transcript updates (from background thread)"""

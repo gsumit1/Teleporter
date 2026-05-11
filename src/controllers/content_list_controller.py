@@ -69,9 +69,6 @@ class ContentListController(NSObject):
         """Show the content list window"""
         logger.info("=== OPENING BROWSE CONTENT WINDOW ===")
         try:
-            from Foundation import NSAutoreleasePool
-            pool = NSAutoreleasePool.alloc().init()
-            
             # Always recreate window to show latest content
             logger.info("Creating new Browse Content window...")
             # Create window
@@ -145,14 +142,15 @@ class ContentListController(NSObject):
             # Top overlay (dims text above focus area)
             self.top_overlay = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, scroll_frame.size.width, 0))
             self.top_overlay.setWantsLayer_(True)
-            self.top_overlay.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.0, 0.0, 0.0, self.focus_bar_opacity).CGColor())
+            from Quartz import CGColorCreateGenericRGB
+            self.top_overlay.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.0, 0.0, 0.0, self.focus_bar_opacity))
             self.top_overlay.setHidden_(True)
             self.content_scroll.addSubview_(self.top_overlay)
             
             # Bottom overlay (dims text below focus area)
             self.bottom_overlay = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, scroll_frame.size.width, 0))
             self.bottom_overlay.setWantsLayer_(True)
-            self.bottom_overlay.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.0, 0.0, 0.0, self.focus_bar_opacity).CGColor())
+            self.bottom_overlay.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.0, 0.0, 0.0, self.focus_bar_opacity))
             self.bottom_overlay.setHidden_(True)
             self.content_scroll.addSubview_(self.bottom_overlay)
             
@@ -194,14 +192,14 @@ class ContentListController(NSObject):
             # Progress bar background
             self.progress_bg = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 200, 20))
             self.progress_bg.setWantsLayer_(True)
-            self.progress_bg.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.2, 0.2, 1.0).CGColor())
+            self.progress_bg.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.2, 0.2, 0.2, 1.0))
             self.progress_bg.layer().setCornerRadius_(4.0)
             self.progress_container.addSubview_(self.progress_bg)
             
             # Progress bar fill
             self.progress_fill = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 0, 20))
             self.progress_fill.setWantsLayer_(True)
-            self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+            self.progress_fill.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.2, 0.8, 0.2, 1.0))
             self.progress_fill.layer().setCornerRadius_(4.0)
             self.progress_container.addSubview_(self.progress_fill)
             
@@ -398,8 +396,6 @@ class ContentListController(NSObject):
             self.window.makeKeyAndOrderFront_(None)
             logger.info("✓ Browse Content window created and displayed")
             
-            del pool  # Release the autorelease pool
-            
         except Exception as e:
             logger.error("ERROR creating Browse Content window: %s" % str(e))
             import traceback
@@ -552,8 +548,6 @@ class ContentListController(NSObject):
         logger.info("Opening Add Content window from Browse Content")
         try:
             from datetime import datetime
-            from Foundation import NSAutoreleasePool
-            pool = NSAutoreleasePool.alloc().init()
             
             # Create input window if it doesn't exist
             if not hasattr(self, 'input_window') or self.input_window is None:
@@ -675,8 +669,6 @@ class ContentListController(NSObject):
             self.input_window.makeKeyAndOrderFront_(None)
             self.input_window.makeFirstResponder_(self.title_input_field)
             
-            del pool
-            
         except Exception as e:
             logger.error("Error opening Add Content window: %s" % str(e))
             import traceback
@@ -739,9 +731,6 @@ class ContentListController(NSObject):
         """Show the manage content window with a simple list view for editing/deleting entries"""
         logger.info("=== OPENING MANAGE CONTENT WINDOW ===")
         try:
-            from Foundation import NSAutoreleasePool
-            pool = NSAutoreleasePool.alloc().init()
-            
             # Create window
             frame = NSMakeRect(100, 100, 900, 600)
             style_mask = NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask | NSMiniaturizableWindowMask
@@ -833,8 +822,6 @@ class ContentListController(NSObject):
             self.manage_window.makeKeyAndOrderFront_(None)
             logger.info("✓ Manage Content window created and displayed")
             
-            del pool  # Release the autorelease pool
-            
         except Exception as e:
             logger.error("ERROR creating Manage Content window: %s" % str(e))
             import traceback
@@ -863,10 +850,23 @@ class ContentListController(NSObject):
             window_color = self._get_cached_color('n_manage_window', window_r, window_g, window_b, NORMAL_WINDOW_BG[3])
             self.manage_window.setBackgroundColor_(window_color)
     
+    def _cleanup_edit_window(self):
+        """Clean up edit window references to prevent dangling pointers"""
+        self.current_edit_window = None
+        self.edit_content_view = None
+        self.edit_title_label = None
+        self.edit_title_field = None
+        self.edit_content_label = None
+        self.edit_scroll_view = None
+        self.edit_content_field = None
+        self.edit_cancel_btn = None
+        self.edit_save_btn = None
+
     def closeEditWindow_(self, sender):
         """Close edit window without saving"""
         if hasattr(self, 'current_edit_window') and self.current_edit_window:
             self.current_edit_window.close()
+            self._cleanup_edit_window()
     
     def saveEditedEntry_(self, sender):
         """Save edited entry"""
@@ -885,6 +885,7 @@ class ContentListController(NSObject):
         # Close edit window
         if hasattr(self, 'current_edit_window') and self.current_edit_window:
             self.current_edit_window.close()
+            self._cleanup_edit_window()
         
         logger.info("Saved changes for ID %d" % self.current_edit_id)
     
@@ -985,6 +986,7 @@ class ContentListController(NSObject):
             False
         )
         self.current_edit_window.setTitle_("Edit Content - ID %d" % item['id'])
+        self.current_edit_window.setReleasedWhenClosed_(False)
         
         self.edit_content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 600, 500))
         
@@ -1313,10 +1315,12 @@ class ContentListController(NSObject):
                 
                 # Change color to red when 80% complete (last 20%)
                 if progress >= 0.8:
-                    self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.9, 0.2, 0.2, 1.0).CGColor())
+                    from Quartz import CGColorCreateGenericRGB
+                    self.progress_fill.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.9, 0.2, 0.2, 1.0))
                     self.timer_display.setTextColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.9, 0.2, 0.2, 1.0))
                 else:
-                    self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+                    from Quartz import CGColorCreateGenericRGB
+                    self.progress_fill.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.2, 0.8, 0.2, 1.0))
                     self.timer_display.setTextColor_(NSColor.blackColor())
             
             # Log when timer completes but don't stop playback
@@ -1369,7 +1373,8 @@ class ContentListController(NSObject):
                     fill_frame = self.progress_fill.frame()
                     fill_frame.size.width = 0
                     self.progress_fill.setFrame_(fill_frame)
-                    self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+                    from Quartz import CGColorCreateGenericRGB
+                    self.progress_fill.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.2, 0.8, 0.2, 1.0))
                     self.timer_display.setTextColor_(NSColor.blackColor())
                     
                     logger.info("Timer set to %d minutes" % minutes)
@@ -1411,7 +1416,8 @@ class ContentListController(NSObject):
             fill_frame = self.progress_fill.frame()
             fill_frame.size.width = 0
             self.progress_fill.setFrame_(fill_frame)
-            self.progress_fill.layer().setBackgroundColor_(NSColor.colorWithCalibratedRed_green_blue_alpha_(0.2, 0.8, 0.2, 1.0).CGColor())
+            from Quartz import CGColorCreateGenericRGB
+            self.progress_fill.layer().setBackgroundColor_(CGColorCreateGenericRGB(0.2, 0.8, 0.2, 1.0))
             self.timer_display.setTextColor_(NSColor.blackColor())
         
         logger.info("Scroll position reset to top")

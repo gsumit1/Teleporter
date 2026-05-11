@@ -18,6 +18,7 @@ from AppKit import (
     NSProgressIndicator, NSProgressIndicatorSpinningStyle, NSPasteboard,
     NSPasteboardTypeString,
     NSWindowSharingNone, NSWindowSharingReadOnly,
+    NSSlider,
 )
 from Foundation import NSObject, NSMakeSize
 import objc
@@ -54,6 +55,7 @@ class CodingSolverController(NSObject):
         self.status_label = None
         self.current_result = None
         self._cached_colors = {}
+        self._window_alpha = 1.0
         return self
 
     # --- public entry point (menu action) --------------------------------
@@ -159,6 +161,30 @@ class CodingSolverController(NSObject):
         self.spinner.setAutoresizingMask_(NSViewMinXMargin | NSViewMinYMargin)
         content.addSubview_(self.spinner)
 
+        # Opacity slider in toolbar row
+        alpha_label = NSTextField.alloc().initWithFrame_(
+            NSMakeRect(width - 288, top_y + 8, 55, 18)
+        )
+        alpha_label.setStringValue_("Opacity:")
+        alpha_label.setBezeled_(False)
+        alpha_label.setDrawsBackground_(False)
+        alpha_label.setEditable_(False)
+        alpha_label.setFont_(NSFont.systemFontOfSize_(10))
+        alpha_label.setTextColor_(NSColor.secondaryLabelColor())
+        alpha_label.setAutoresizingMask_(NSViewMinXMargin | NSViewMinYMargin)
+        content.addSubview_(alpha_label)
+
+        self.alpha_slider = NSSlider.alloc().initWithFrame_(
+            NSMakeRect(width - 233, top_y + 7, 70, 18)
+        )
+        self.alpha_slider.setMinValue_(0.15)
+        self.alpha_slider.setMaxValue_(1.0)
+        self.alpha_slider.setDoubleValue_(self._window_alpha)
+        self.alpha_slider.setTarget_(self)
+        self.alpha_slider.setAction_("alphaSliderChanged:")
+        self.alpha_slider.setAutoresizingMask_(NSViewMinXMargin | NSViewMinYMargin)
+        content.addSubview_(self.alpha_slider)
+
         # ---- Problem input -------------------------------------------
         input_label_y = top_y - 34
         input_label = NSTextField.alloc().initWithFrame_(
@@ -238,6 +264,12 @@ class CodingSolverController(NSObject):
         self._apply_protection_to_window()
 
     # --- UI actions -------------------------------------------------------
+
+    def alphaSliderChanged_(self, sender):
+        """Handle transparency slider change"""
+        self._window_alpha = sender.doubleValue()
+        if self.window:
+            self.window.setAlphaValue_(self._window_alpha)
 
     def pasteClipboard_(self, sender):
         pb = NSPasteboard.generalPasteboard()
@@ -548,7 +580,9 @@ class CodingSolverController(NSObject):
         if content is not None:
             try:
                 content.setWantsLayer_(True)
-                content.layer().setBackgroundColor_(window_color.CGColor())
+                from Quartz import CGColorCreateGenericRGB
+                cg_color = CGColorCreateGenericRGB(win_rgb[0], win_rgb[1], win_rgb[2], 1.0)
+                content.layer().setBackgroundColor_(cg_color)
             except Exception:
                 pass
         for view in (self.problem_view, self.output_view):
