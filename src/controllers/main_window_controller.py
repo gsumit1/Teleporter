@@ -223,10 +223,10 @@ class MainWindowController(NSObject):
         if self.license_manager.is_licensed():
             # Full menu for licensed users
             # Interview Assistant menu items
-            interview_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "🎙️ Assistant", "toggleAssistant:", ""
-            )
-            interview_item.setTarget_(self.interview_assistant_controller)
+            # interview_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            #     "🎙️ Assistant", "toggleAssistant:", ""
+            # )
+            # interview_item.setTarget_(self.interview_assistant_controller)
             
             llm_settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
                 "🤖 Settings...", "showLLMSettings:", ""
@@ -248,28 +248,28 @@ class MainWindowController(NSObject):
             self.protection_item.setTarget_(self)
             
             # Browse content menu item
-            browse_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "📋 Browse Content...", "showContentList:", ""
-            )
-            browse_content_item.setTarget_(self.content_list_controller)
+            # browse_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            #     "📋 Browse Content...", "showContentList:", ""
+            # )
+            # browse_content_item.setTarget_(self.content_list_controller)
             
-            # Manage content menu item
-            manage_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "📝 Manage Content...", "showManageContent:", ""
-            )
-            manage_content_item.setTarget_(self.content_list_controller)
+            # # Manage content menu item
+            # manage_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            #     "📝 Manage Content...", "showManageContent:", ""
+            # )
+            # manage_content_item.setTarget_(self.content_list_controller)
             
-            # Add Content menu item
-            add_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "➕ Add Content...", "addContent:", ""
-            )
-            add_content_item.setTarget_(self.content_list_controller)
+            # # Add Content menu item
+            # add_content_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            #     "➕ Add Content...", "addContent:", ""
+            # )
+            # add_content_item.setTarget_(self.content_list_controller)
             
-            # Open Database menu item
-            open_db_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "💾 Open Database Folder", "openDatabase:", ""
-            )
-            open_db_item.setTarget_(self.content_list_controller)
+            # # Open Database menu item
+            # open_db_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            #     "💾 Open Database Folder", "openDatabase:", ""
+            # )
+            # open_db_item.setTarget_(self.content_list_controller)
             
             # Settings menu item
             settings_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
@@ -293,15 +293,16 @@ class MainWindowController(NSObject):
                 "Quit PrepPro", "terminate:", ""
             )
             
-            menu.addItem_(browse_content_item)
-            menu.addItem_(manage_content_item)
-            menu.addItem_(add_content_item)
-            menu.addItem_(open_db_item)
-            menu.addItem_(NSMenuItem.separatorItem())
-            menu.addItem_(interview_item)
-            menu.addItem_(llm_settings_item)
+            # menu.addItem_(browse_content_item)
+            # menu.addItem_(manage_content_item)
+            # menu.addItem_(add_content_item)
+            # menu.addItem_(open_db_item)
+            # menu.addItem_(NSMenuItem.separatorItem())
+            # menu.addItem_(interview_item)
+            
             menu.addItem_(coding_solver_item)
             menu.addItem_(NSMenuItem.separatorItem())
+            menu.addItem_(llm_settings_item)
             menu.addItem_(settings_item)
             menu.addItem_(license_item)
             menu.addItem_(NSMenuItem.separatorItem())

@@ -18,7 +18,7 @@ from AppKit import (
     NSProgressIndicator, NSProgressIndicatorSpinningStyle, NSPasteboard,
     NSPasteboardTypeString,
     NSWindowSharingNone, NSWindowSharingReadOnly,
-    NSSlider,
+    NSSlider, NSImage,
 )
 from Foundation import NSObject, NSMakeSize
 import objc
@@ -113,9 +113,12 @@ class CodingSolverController(NSObject):
         content.addSubview_(self.language_popup)
 
         paste_btn = NSButton.alloc().initWithFrame_(
-            NSMakeRect(270, top_y + 4, 140, 28)
+            NSMakeRect(270, top_y + 4, 100, 28)
         )
-        paste_btn.setTitle_("Paste from Clipboard")
+        paste_btn.setTitle_("Paste")
+        paste_img = NSImage.imageWithSystemSymbolName_accessibilityDescription_("doc.on.clipboard", "Paste")
+        if paste_img:
+            paste_btn.setImage_(paste_img)
         paste_btn.setBezelStyle_(NSBezelStyleRounded)
         paste_btn.setTarget_(self)
         paste_btn.setAction_("pasteClipboard:")
@@ -123,9 +126,12 @@ class CodingSolverController(NSObject):
         content.addSubview_(paste_btn)
 
         self.capture_btn = NSButton.alloc().initWithFrame_(
-            NSMakeRect(418, top_y + 4, 160, 28)
+            NSMakeRect(378, top_y + 4, 110, 28)
         )
-        self.capture_btn.setTitle_("Capture from Screen")
+        self.capture_btn.setTitle_("Capture")
+        capture_img = NSImage.imageWithSystemSymbolName_accessibilityDescription_("camera.viewfinder", "Capture")
+        if capture_img:
+            self.capture_btn.setImage_(capture_img)
         self.capture_btn.setBezelStyle_(NSBezelStyleRounded)
         self.capture_btn.setTarget_(self)
         self.capture_btn.setAction_("captureFromScreen:")
@@ -133,7 +139,7 @@ class CodingSolverController(NSObject):
         content.addSubview_(self.capture_btn)
 
         clear_btn = NSButton.alloc().initWithFrame_(
-            NSMakeRect(586, top_y + 4, 80, 28)
+            NSMakeRect(496, top_y + 4, 80, 28)
         )
         clear_btn.setTitle_("Clear")
         clear_btn.setBezelStyle_(NSBezelStyleRounded)
@@ -276,7 +282,6 @@ class CodingSolverController(NSObject):
         text = pb.stringForType_(NSPasteboardTypeString)
         if text:
             self.problem_view.setString_(text)
-            self._set_status("Pasted from clipboard.")
 
     def captureFromScreen_(self, sender):
         """Automatically capture the full screen, OCR it, extract the problem
