@@ -1,5 +1,5 @@
 """
-setup.py - Build PrepPro.app for distribution
+setup.py - Build CodePro.app for distribution
 Usage: 
     python setup.py py2app
     python setup.py py2app -A  # Alias mode for testing
@@ -15,7 +15,7 @@ OPTIONS = {
     'argv_emulation': False,
     'arch': 'universal2',  # Support both Intel and Apple Silicon
     'packages': ['AppKit', 'Foundation', 'objc', 'logging', 'sqlite3'],
-    'semi_standalone': False,
+    'semi_standalone': True,
     'strip': True,
     'includes': [
         'src',
@@ -35,12 +35,12 @@ OPTIONS = {
     'excludes': ['matplotlib', 'numpy', 'pandas', 'scipy', 'tkinter', 'PIL', 'Pillow'],
     'iconfile': 'app_icon.icns',  # Create this from iconset
     'plist': {
-        'CFBundleName': 'PrepPro',
-        'CFBundleDisplayName': 'PrepPro',
-        'CFBundleIdentifier': 'com.qaworld.preppro',
+        'CFBundleName': 'CodePro',
+        'CFBundleDisplayName': 'CodePro',
+        'CFBundleIdentifier': 'com.qaworld.codepro',
         'CFBundleVersion': '1.0.0',
         'CFBundleShortVersionString': '1.0.0',
-        'NSHumanReadableCopyright': '© 2026 PrepPro. All rights reserved.',
+        'NSHumanReadableCopyright': '© 2026 CodePro. All rights reserved.',
         'LSMinimumSystemVersion': '10.14.0',  # macOS Mojave and later
         'LSUIElement': True,  # Menu bar only app (no dock icon)
         'NSHighResolutionCapable': True,
@@ -50,12 +50,12 @@ OPTIONS = {
 
 setup(
     app=APP,
-    name='PrepPro',
+    name='CodePro',
     version='1.0.0',
     author='Your Name',
     author_email='your@email.com',
     url='https://yoursite.com',
-    description='Screen-Share Invisible Notes - PrepPro helps you ace interviews and presentations',
+    description='Screen-Share Invisible Notes - CodePro helps you ace interviews and presentations',
     license='Proprietary',
     data_files=DATA_FILES,
     options={'py2app': OPTIONS},

@@ -1,5 +1,5 @@
 """
-License Manager - Gumroad Integration for PrepPro
+License Manager - Gumroad Integration for CodePro
 Handles license validation and trial management
 """
 
@@ -18,7 +18,7 @@ class LicenseManager:
     """Manage software licensing with Gumroad"""
     
     # TODO: Replace with your actual Gumroad product permalink after creating product
-    PRODUCT_PERMALINK = "preppro"  # Get this from Gumroad dashboard
+    PRODUCT_PERMALINK = "codepro"  # Get this from Gumroad dashboard
     GUMROAD_API = "https://api.gumroad.com/v2/licenses/verify"
     
     # Set to False to disable license checking (for development)
@@ -26,7 +26,7 @@ class LicenseManager:
     
     def __init__(self):
         self.defaults = NSUserDefaults.standardUserDefaults()
-        self.app_id = "com.preppro.app"
+        self.app_id = "com.codepro.app"
     
     def validate_license_key(self, license_key):
         """

@@ -1,16 +1,16 @@
 #!/bin/bash
-# build.sh - Complete build and package script for PrepPro
+# build.sh - Complete build and package script for CodePro
 
 set -e  # Exit on error
 
 echo "======================================"
-echo "Building PrepPro for Distribution"
+echo "Building CodePro for Distribution"
 echo "======================================"
 
 # Configuration
-APP_NAME="PrepPro"
+APP_NAME="CodePro"
 VERSION="1.0.0"
-BUNDLE_ID="com.qaworld.preppro"
+BUNDLE_ID="com.qaworld.codepro"
 
 # Optional: Code signing (requires Apple Developer account)
 # DEVELOPER_ID="Developer ID Application: Your Name (TEAM_ID)"
@@ -85,12 +85,12 @@ ln -s /Applications "$DMG_TEMP/Applications"
 
 # Add README
 cat > "$DMG_TEMP/README.txt" << EOF
-PrepPro v${VERSION}
+CodePro v${VERSION}
 ====================
 
 Installation:
-1. Drag PrepPro.app to Applications folder
-2. Open PrepPro from Applications
+1. Drag CodePro.app to Applications folder
+2. Open CodePro from Applications
 3. Click the shield icon 🛡️ in menu bar
 4. Enter your license key from Gumroad
 
@@ -100,10 +100,10 @@ Features:
 • Save unlimited content
 • Customizable appearance
 
-Support: support@preppro.com
+Support: support@codepro.com
 Website: https://yoursite.com
 
-Thank you for using PrepPro!
+Thank you for using CodePro!
 EOF
 
 # Create DMG

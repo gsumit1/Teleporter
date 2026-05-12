@@ -136,8 +136,8 @@ class CodingSolverService:
                     "Authorization": f"Bearer {api_key}",
                 }
                 if provider == "openrouter":
-                    headers["HTTP-Referer"] = "https://preppro.app"
-                    headers["X-Title"] = "PrepPro Coding Solver"
+                    headers["HTTP-Referer"] = "https://codepro.app"
+                    headers["X-Title"] = "CodePro Coding Solver"
                 payload = {
                     "model": model,
                     "messages": [

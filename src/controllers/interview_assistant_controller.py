@@ -53,7 +53,7 @@ class InterviewAssistantController(NSObject):
         
         self.main_controller = main_controller
         self.defaults = NSUserDefaults.standardUserDefaults()
-        self.app_id = "com.preppro.app"
+        self.app_id = "com.codepro.app"
         
         # Services
         self.llm_service = LLMService()
@@ -658,7 +658,7 @@ class InterviewAssistantController(NSObject):
         alert.setMessageText_("Configuration Required")
         alert.setInformativeText_(
             "Please configure your LLM provider and API key in Settings before using the Interview Assistant.\n\n"
-            "Go to: PrepPro → Settings → LLM Configuration"
+            "Go to: CodePro → Settings → LLM Configuration"
         )
         alert.setAlertStyle_(NSWarningAlertStyle)
         alert.addButtonWithTitle_("Open Settings")

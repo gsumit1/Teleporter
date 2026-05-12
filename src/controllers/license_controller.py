@@ -1,5 +1,5 @@
 """
-License Controller - Handle license activation UI for PrepPro
+License Controller - Handle license activation UI for CodePro
 """
 
 import logging
@@ -51,14 +51,14 @@ class LicenseController(NSObject):
             False
         )
         
-        self.window.setTitle_("PrepPro License")
+        self.window.setTitle_("CodePro License")
         self.window.setLevel_(NSFloatingWindowLevel)
         
         content_view = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, 550, 450))
         
         # Title
         title_label = NSTextField.alloc().initWithFrame_(NSMakeRect(20, 400, 510, 35))
-        title_label.setStringValue_("🛡️ Activate PrepPro")
+        title_label.setStringValue_("🛡️ Activate CodePro")
         title_label.setBezeled_(False)
         title_label.setDrawsBackground_(False)
         title_label.setEditable_(False)
@@ -145,12 +145,12 @@ class LicenseController(NSObject):
 Email: {license_info['email']}
 Activated: {activation_date}
 
-Thank you for using PrepPro!
+Thank you for using CodePro!
 
 You have lifetime access to all features and updates.
 
 For support or questions:
-support@preppro.com
+support@codepro.com
 """
             
             self.info_text.setString_(info)
@@ -161,7 +161,7 @@ support@preppro.com
             self.status_label.setStringValue_("License Required - Please activate")
             self.status_label.setTextColor_(NSColor.redColor())
             
-            info = """Welcome to PrepPro! 🛡️
+            info = """Welcome to CodePro! 🛡️
 
 Activation Required
 
@@ -178,7 +178,7 @@ Enter your license key to unlock:
 Lifetime access with all future updates included.
 
 For support:
-support@preppro.com
+support@codepro.com
 """
             
             self.info_text.setString_(info)
@@ -216,7 +216,7 @@ support@preppro.com
             # Show success alert
             alert = NSAlert.alloc().init()
             alert.setMessageText_("License Activated!")
-            alert.setInformativeText_("Thank you for purchasing PrepPro. You now have lifetime access to all features and updates!")
+            alert.setInformativeText_("Thank you for purchasing CodePro. You now have lifetime access to all features and updates!")
             alert.setAlertStyle_(NSInformationalAlertStyle)
             alert.addButtonWithTitle_("OK")
             alert.runModal()

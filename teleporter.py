@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PrepPro - Presentation & Preparation Professional
+CodePro - Coding Professional
 Main entry point
 
 Usage:

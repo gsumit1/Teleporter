@@ -290,7 +290,7 @@ class MainWindowController(NSObject):
             update_item.setTarget_(self)
             
             quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "Quit PrepPro", "terminate:", ""
+                "Quit CodePro", "terminate:", ""
             )
             
             # menu.addItem_(browse_content_item)
@@ -320,7 +320,7 @@ class MainWindowController(NSObject):
             license_item.setTarget_(self.license_controller)
             
             quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                "Quit PrepPro", "terminate:", ""
+                "Quit CodePro", "terminate:", ""
             )
             
             menu.addItem_(license_item)

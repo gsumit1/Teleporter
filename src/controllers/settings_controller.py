@@ -62,7 +62,7 @@ class SettingsController(NSObject):
                 False
             )
             
-            self.window.setTitle_("PrepPro Settings")
+            self.window.setTitle_("CodePro Settings")
             self.window.setLevel_(NSFloatingWindowLevel)
             self.window.setReleasedWhenClosed_(False)
             

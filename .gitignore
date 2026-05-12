@@ -43,5 +43,5 @@ env/
 *.log
 
 # User data (legacy locations)
-~/Documents/PrepPro_Content.xlsx
-~/Documents/PrepPro_Content.db
+~/Documents/CodePro_Content.xlsx
+~/Documents/CodePro_Content.db

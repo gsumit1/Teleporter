@@ -1,5 +1,5 @@
 """
-Content Manager for PrepPro
+Content Manager for CodePro
 Manages content storage in SQLite database with ID, Timestamp, Title, and Content
 """
 
@@ -13,8 +13,8 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 logger = logging.getLogger(__name__)
 
 # Use Application Support directory (macOS best practice)
-APP_SUPPORT = os.path.expanduser("~/Library/Application Support/PrepPro")
-DB_FILE = os.path.join(APP_SUPPORT, "PrepPro_Content.db")
+APP_SUPPORT = os.path.expanduser("~/Library/Application Support/CodePro")
+DB_FILE = os.path.join(APP_SUPPORT, "CodePro_Content.db")
 
 class ContentManager:
     """Manages content in SQLite database"""

@@ -1,5 +1,5 @@
 """
-Constants and configuration for PrepPro
+Constants and configuration for CodePro
 """
 
 # Window configuration
@@ -41,10 +41,10 @@ TEXT_COLOR_LIGHT = (0.9, 0.9, 0.9, 1.0)
 TEXT_COLOR_DIM = (0.6, 0.6, 0.6, 1.0)
 
 # User defaults key
-NOTES_STORAGE_KEY = "PrepProNotes"
+NOTES_STORAGE_KEY = "CodeProNotes"
 
 # UI Text
-WINDOW_TITLE = "🛡️ PrepPro - Drag to Move"
+WINDOW_TITLE = "🛡️ CodePro - Drag to Move"
 SIZE_LABEL_TEXT = "↔ Resize"
 
 # Menu bar icons

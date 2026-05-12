@@ -1,5 +1,5 @@
 """
-Auto Update Manager for PrepPro
+Auto Update Manager for CodePro
 Checks for updates from GitHub releases and prompts user to update
 """
 
@@ -16,10 +16,10 @@ logger = logging.getLogger(__name__)
 
 
 class UpdateManager(NSObject):
-    """Manage automatic updates for PrepPro"""
+    """Manage automatic updates for CodePro"""
     
     # TODO: Replace with your actual GitHub repository
-    GITHUB_REPO = "yourusername/PrepPro"  # Format: username/repo
+    GITHUB_REPO = "yourusername/CodePro"  # Format: username/repo
     GITHUB_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
     CURRENT_VERSION = "1.0.0"  # Update this with each release
     
@@ -28,7 +28,7 @@ class UpdateManager(NSObject):
         if self is None:
             return None
         self.defaults = NSUserDefaults.standardUserDefaults()
-        self.app_id = "com.preppro.app"
+        self.app_id = "com.codepro.app"
         return self
     
     def check_for_updates(self, show_no_update_alert=False):
@@ -106,11 +106,11 @@ class UpdateManager(NSObject):
         from AppKit import NSAlert, NSAlertFirstButtonReturn, NSInformationalAlertStyle
         
         alert = NSAlert.alloc().init()
-        alert.setMessageText_(f"PrepPro {version} is available!")
+        alert.setMessageText_(f"CodePro {version} is available!")
         
         # Format release notes
         notes_preview = release_notes[:300] + "..." if len(release_notes) > 300 else release_notes
-        info_text = f"""A new version of PrepPro is available.
+        info_text = f"""A new version of CodePro is available.
 
 Current version: {self.CURRENT_VERSION}
 Latest version: {version}
@@ -157,7 +157,7 @@ Would you like to download it now?"""
         
         alert = NSAlert.alloc().init()
         alert.setMessageText_("You're up to date!")
-        alert.setInformativeText_(f"PrepPro {self.CURRENT_VERSION} is the latest version.")
+        alert.setInformativeText_(f"CodePro {self.CURRENT_VERSION} is the latest version.")
         alert.setAlertStyle_(NSInformationalAlertStyle)
         alert.addButtonWithTitle_("OK")
         alert.runModal()

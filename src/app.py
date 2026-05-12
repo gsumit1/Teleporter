@@ -1,5 +1,5 @@
 """
-Main Application class for PrepPro
+Main Application class for CodePro
 """
 
 import sys
@@ -9,8 +9,8 @@ from PyObjCTools import AppHelper
 from .controllers import MainWindowController
 
 
-class PrepProApp:
-    """Main PrepPro application"""
+class CodeProApp:
+    """Main CodePro application"""
     
     def __init__(self):
         self.app = NSApplication.sharedApplication()
@@ -26,7 +26,7 @@ class PrepProApp:
     def _print_startup_message(self):
         """Print startup information to console"""
         print("=" * 60)
-        print("⚡ PREPPRO - Presentation & Preparation Professional")
+        print("⚡ CODEPRO - Coding Professional")
         print("=" * 60)
         print("\n✅ App running in menu bar (🛡️)\n")
         print("CONTROLS:")
@@ -59,7 +59,7 @@ class PrepProApp:
 def main():
     """Entry point for the application"""
     try:
-        app = PrepProApp()
+        app = CodeProApp()
         app.run()
     except KeyboardInterrupt:
         print("\n\n👋 Stopped!")

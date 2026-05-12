@@ -56,7 +56,7 @@ Respond ONLY with bullet points, no introduction or conclusion."""
 
     def __init__(self):
         self.defaults = NSUserDefaults.standardUserDefaults()
-        self.app_id = "com.preppro.app"
+        self.app_id = "com.codepro.app"
     
     def get_provider(self):
         """Get the currently configured LLM provider"""
@@ -164,8 +164,8 @@ Respond ONLY with bullet points, no introduction or conclusion."""
         
         # OpenRouter requires additional header
         if provider == 'openrouter':
-            headers['HTTP-Referer'] = 'https://preppro.app'
-            headers['X-Title'] = 'PrepPro Interview Assistant'
+            headers['HTTP-Referer'] = 'https://codepro.app'
+            headers['X-Title'] = 'CodePro Interview Assistant'
         
         payload = {
             'model': model,
@@ -293,8 +293,8 @@ Respond ONLY with bullet points, no introduction or conclusion."""
             'Authorization': f'Bearer {api_key}'
         }
         if provider == 'openrouter':
-            headers['HTTP-Referer'] = 'https://preppro.app'
-            headers['X-Title'] = 'PrepPro'
+            headers['HTTP-Referer'] = 'https://codepro.app'
+            headers['X-Title'] = 'CodePro'
 
         messages = []
         if system_prompt:
