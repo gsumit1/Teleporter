@@ -1,6 +1,14 @@
 # macOS Native App - Screen Capture Protection
 pyobjc-framework-Cocoa>=9.0
+pyobjc-framework-Quartz>=9.0
+pyobjc-framework-Vision>=9.0
 pyobjc-core>=9.0
+
+# CA bundle for HTTPS calls (python.org builds lack system certs)
+certifi>=2024.0.0
+# Validates HTTPS certs against the macOS system trust store (needed behind
+# corporate TLS-inspecting proxies, e.g. Palo Alto SSL Forward Proxy)
+truststore>=0.8.0; python_version >= "3.10"
 
 # Audio capture and noise reduction
 sounddevice>=0.4.0

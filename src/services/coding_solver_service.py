@@ -55,11 +55,57 @@ Respond with the JSON object described in the system prompt.
 """
 
 
+APTITUDE_SYSTEM_PROMPT = """You are an expert tutor for workplace aptitude / pre-employment \
+assessments (similar to CCAT, UCAT, and CBST). These tests measure numerical reasoning, \
+verbal reasoning, logical/abstract problem-solving, and attention to detail, usually under \
+time pressure.
+
+Given a single aptitude test question (multiple choice or open-ended), solve it correctly \
+and explain the reasoning.
+
+You MUST respond with STRICT JSON matching this schema (no markdown, no fences):
+{
+  "title": string,              // short label, e.g. "Numerical Reasoning" / "Verbal Analogy" / "Attention to Detail"
+  "platform": "aptitude",
+  "difficulty": "easy" | "medium" | "hard" | "unknown",
+  "approach": string,            // 3-6 sentences explaining how to approach this question type
+  "key_insight": string,         // the shortcut/trick that solves it fastest
+  "time_complexity": string,     // realistic time budget, e.g. "~45 sec"
+  "space_complexity": string,    // "N/A"
+  "code": string,                // MUST start with a line "Final Answer: <letter/value>" followed by a blank line and the full worked solution
+  "walkthrough": string,         // step-by-step trace solving the exact question
+  "edge_cases": [string],        // common mistakes/traps test-takers fall for on this question type
+  "tests": string                // 1-2 similar practice questions with answers, for extra practice
+}
+
+Rules:
+- If the question offers multiple-choice options, identify the correct option letter/value explicitly.
+- Show your work; do not just state the answer.
+- Do NOT include markdown fences around the JSON.
+- Do NOT add any text before or after the JSON.
+"""
+
+APTITUDE_USER_PROMPT_TEMPLATE = """This is a workplace aptitude / pre-employment assessment \
+question (similar to CCAT, UCAT, CBST), measuring math, verbal, and problem-solving skills, \
+as well as attention to detail.
+
+Question:
+---
+{problem}
+---
+
+Respond with the JSON object described in the system prompt.
+"""
+
+
 class CodingSolverService:
     """Builds prompts, calls the LLM, and parses structured solutions."""
 
+    APTITUDE_MODE = "Aptitude Assessment"
+
     SUPPORTED_LANGUAGES = [
         "Python", "Java", "C++", "JavaScript", "TypeScript", "Go", "C#", "Kotlin", "Swift", "Ruby",
+        "Aptitude Assessment",
     ]
 
     def __init__(self, llm_service=None):
@@ -86,6 +132,12 @@ class CodingSolverService:
         problem_text = (problem_text or "").strip()
         if not problem_text:
             raise ValueError("Problem statement is empty.")
+
+        if language == self.APTITUDE_MODE:
+            user_prompt = APTITUDE_USER_PROMPT_TEMPLATE.format(problem=problem_text)
+            raw = self._call_llm(user_prompt, system_prompt=APTITUDE_SYSTEM_PROMPT)
+            return self._parse_json(raw)
+
         if language not in self.SUPPORTED_LANGUAGES:
             language = "Python"
 
@@ -93,12 +145,12 @@ class CodingSolverService:
             language=language, problem=problem_text
         )
 
-        raw = self._call_llm(user_prompt)
+        raw = self._call_llm(user_prompt, system_prompt=SYSTEM_PROMPT)
         return self._parse_json(raw)
 
     # ---- internals -------------------------------------------------------
 
-    def _call_llm(self, user_prompt):
+    def _call_llm(self, user_prompt, system_prompt=SYSTEM_PROMPT):
         """Invoke the configured provider directly with our custom system prompt."""
         import json as _json
         import urllib.request
@@ -127,7 +179,7 @@ class CodingSolverService:
                 payload = {
                     "model": model,
                     "max_tokens": 2000,
-                    "system": SYSTEM_PROMPT,
+                    "system": system_prompt,
                     "messages": [{"role": "user", "content": user_prompt}],
                 }
             else:
@@ -141,7 +193,7 @@ class CodingSolverService:
                 payload = {
                     "model": model,
                     "messages": [
-                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt},
                     ],
                     "max_tokens": 2000,
