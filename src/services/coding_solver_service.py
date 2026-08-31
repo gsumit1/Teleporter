@@ -11,7 +11,7 @@ import logging
 import re
 import threading
 
-from .llm_service import LLMService
+from .llm_service import LLMService, ANTHROPIC_WORKSPACE_ID
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +175,7 @@ class CodingSolverService:
                     "Content-Type": "application/json",
                     "x-api-key": api_key,
                     "anthropic-version": "2023-06-01",
+                    "anthropic-workspace-id": ANTHROPIC_WORKSPACE_ID,
                 }
                 payload = {
                     "model": model,

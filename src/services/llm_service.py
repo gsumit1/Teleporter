@@ -11,6 +11,9 @@ from Foundation import NSUserDefaults
 
 logger = logging.getLogger(__name__)
 
+# Identity-linked Anthropic API keys must specify which workspace to run in.
+ANTHROPIC_WORKSPACE_ID = "wrkspc_01PN4pMoERGyyN69M9QDUk8s"
+
 
 class LLMService:
     """Service for interacting with various LLM providers"""
@@ -24,9 +27,9 @@ class LLMService:
         },
         'anthropic': {
             'name': 'Anthropic',
-            'models': ['claude-sonnet-4-20250514'],
+            'models': ['claude-sonnet-5', 'claude-opus-5', 'claude-sonnet-4-5-20250929', 'claude-haiku-4-5-20251001'],
             'api_url': 'https://api.anthropic.com/v1/messages',
-            'default_model': 'claude-sonnet-4-20250514'
+            'default_model': 'claude-sonnet-5'
         },
         'groq': {
             'name': 'Groq (Fast)',
@@ -207,7 +210,8 @@ Respond ONLY with bullet points, no introduction or conclusion."""
         headers = {
             'Content-Type': 'application/json',
             'x-api-key': api_key,
-            'anthropic-version': '2023-06-01'
+            'anthropic-version': '2023-06-01',
+            'anthropic-workspace-id': ANTHROPIC_WORKSPACE_ID
         }
         
         payload = {
@@ -334,7 +338,8 @@ Respond ONLY with bullet points, no introduction or conclusion."""
         headers = {
             'Content-Type': 'application/json',
             'x-api-key': api_key,
-            'anthropic-version': '2023-06-01'
+            'anthropic-version': '2023-06-01',
+            'anthropic-workspace-id': ANTHROPIC_WORKSPACE_ID
         }
 
         payload = {
