@@ -455,8 +455,18 @@ class CodingSolverController(NSObject):
 
         idx = self.tabs.selectedSegment()
         r = self.current_result
+        is_aptitude = r.get("platform") == "aptitude"
 
-        if idx == 0:  # Approach
+        if is_aptitude and idx != 0:
+            self.output_view.setString_(
+                "Not applicable for Aptitude Assessment — see the Approach tab for the solution."
+            )
+            return
+
+        if is_aptitude:
+            text = r.get("code", "").strip() or "(no answer provided)"
+
+        elif idx == 0:  # Approach
             parts = []
             if r.get("title"):
                 parts.append(f"# {r['title']}")
@@ -478,9 +488,9 @@ class CodingSolverController(NSObject):
             cases = r.get("edge_cases") or []
             if cases:
                 for c in cases:
-                    parts.append(f"  • {c}")
-            else:
-                parts.append("  (none listed)")
+                        parts.append(f"  • {c}")
+                else:
+                    parts.append("  (none listed)")
             text = "\n".join(parts)
 
         elif idx == 1:  # Code
